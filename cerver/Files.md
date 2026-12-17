@@ -19,7 +19,17 @@ A file travels in two parts: first a `PACKET_TYPE_REQUEST` packet with a `FileHe
 
 ### Safe names
 
-A `FileHeader` that comes from the network is used only if its filename is terminated with a NUL, not empty, a single name without `/`, and not `.` or `..`, so a request can not read past the header or reach a file outside of the configured paths. The receiver saves the file inside its uploads path, with its name after a time and a random number (`<uploads>/<time>-<random>-<name>`); a custom upload handler can clean it further with `files_sanitize_filename ()`.
+A `FileHeader` that comes from the network is used only if its filename is terminated with a NUL, not empty, a single name without `/`, and not `.` or `..`, so a request can not read past the header or reach a file outside of the configured paths.
+
+The default upload handlers, the one of a files cerver and the one of a client, save the file inside their uploads path with its name after a time and a random number, `<uploads>/<time>-<random>-<name>`, and **never overwrite a file** (since 1.9.5):
+
+- the file is opened with `O_EXCL`, so a path that already exists is never opened;
+- when the name exists, it tries another random number, from 0 to `FILE_RECEIVE_NAME_RANDOM_MAX` (1000), up to `FILE_RECEIVE_NAME_ATTEMPTS` (8) names (both in `cerver/files/receive.h`);
+- when every name exists, the upload fails like one that could not be saved, and every file is left as it was.
+
+Before 1.9.5 two uploads of the same name in the same second overwrote each other when they got the same number, and a client saved its files as `<time>-<name>`, without the number, so it always overwrote them. The path where a file was saved is the `saved_filename` of the upload callback.
+
+The default handlers keep the bytes of the name as they came, they do not sanitize it; a custom upload handler can clean it with `files_sanitize_filename ()`, that removes bytes (see [Names and extensions](#names-and-extensions)).
 
 ### A files cerver
 
@@ -351,6 +361,18 @@ void files_sanitize_complete_filename (char *filename);
 ```
 
 Remove from a name, in place, every character that is not a letter, a number, `-`, `_` or `.`; the second one also keeps `/`.
+
+The bytes are **removed, not replaced**: the spaces, every byte that is not ASCII (each byte of an UTF-8 character) and the punctuation other than `-`, `_` and `.`. So different names can end up the same, or empty:
+
+| Name | Sanitized |
+|---|---|
+| `analcohólicos.txt` (NFC, `ó` is one character) | `analcohlicos.txt` |
+| `analcohólicos.txt` (NFD, `o` and its combining accent) | `analcoholicos.txt` |
+| `a b.txt` | `ab.txt` |
+| `résumé (1).pdf` | `rsum1.pdf` |
+| `ñó` | (empty) |
+
+`files_sanitize_complete_filename ()` keeps the `/`, so a path with `../` keeps it: it is not a check of a path. To keep the original name, an app saves it apart before it sanitizes the one of the disk.
 
 #### `files_get_file_extension ()`, `files_get_file_extension_reference ()`
 

@@ -367,6 +367,14 @@ void cerver_set_max_bad_packets (Cerver *cerver, u8 max_bad_packets);
 
 Sets how many bad packets an authenticated connection can send before it is dropped. A bad packet fails `packet_check ()` or has an unknown type, and its sender gets a `CERVER_ERROR_PACKET_ERROR`. 0 disables the limit. The default is `CERVER_DEFAULT_MAX_BAD_PACKETS`, 16.
 
+#### `cerver_set_receive_resync ()`
+
+``` c
+void cerver_set_receive_resync (Cerver *cerver, bool value);
+```
+
+Since 1.9.3. With `true`, a corrupted stream of a client continues at its next valid header of the received buffer instead of closing its connection; the bad bytes are one bad packet (see [[Receive]]). The default is `CERVER_DEFAULT_RECEIVE_RESYNC`, `false`. Random bytes can look like a valid header: use it with peers that only send cerver packets.
+
 #### `cerver_set_inactive_clients ()`
 
 ``` c
@@ -442,6 +450,8 @@ void cerver_set_cerver_data (Cerver *cerver, void *data, Action delete_data);
 
 Keeps `data` in the cerver, in `cerver->cerver_data`, released in its teardown with `delete_data`, or with `free ()` if it is `NULL`. Only a custom cerver sets its own: a game or a files cerver uses it.
 
+Since 1.9.4, a different data **releases the one that it replaces**, with its delete or with `free ()`, also the data of the type of the cerver (its game or its files cerver); the same data again is kept. Before, the old data was replaced without being released.
+
 ### Admins
 
 #### `cerver_set_admin_enable ()`
@@ -474,6 +484,29 @@ void cerver_stats_print (Cerver *cerver, bool received, bool sent);
 
 Prints the stats of the cerver, and the packets received and sent by type when `received` and `sent` are `true`.
 
+#### `cerver_set_stats_requests ()`
+
+``` c
+void cerver_set_stats_requests (Cerver *cerver, bool value);
+```
+
+Since 1.9.3. With `true`, the cerver answers the stats requests of its authenticated clients (`client_request_cerver_stats ()` and `client_request_cerver_stats_with_fields ()`, see [[Clients]]) with a `PACKET_TYPE_CERVER` packet of `CERVER_PACKET_TYPE_STATS` that carries a `CerverStatsSummary` (`cerver/core/serialization.h`): its `uptime`, its `connected_clients`, `active_connections` and `total_clients`, and the `received_packets`, `received_bytes`, `sent_packets` and `sent_bytes`. A connection on hold (not authenticated yet) never gets them, and a cerver without the option ignores the request, like the ones before 1.9.3. The default is `CERVER_DEFAULT_STATS_REQUESTS`, `false`: the stats tell a client how busy the cerver is, so enable them only for clients that can know it.
+
+A request can ask for some fields (since 1.9.4): it carries a `CerverStatsRequest` with the `CerverStatsField` bits of the fields, and the summary of the answer has the others in 0. A request without data asks for every field, like the ones of a 1.9.3 client, and a request whose data is not a `CerverStatsRequest` is answered with a `CERVER_ERROR_PACKET_ERROR`.
+
+| `CerverStatsField` | Field of the summary |
+|---|---|
+| `CERVER_STATS_FIELD_UPTIME` | `uptime` |
+| `CERVER_STATS_FIELD_CONNECTED_CLIENTS` | `connected_clients` |
+| `CERVER_STATS_FIELD_ACTIVE_CONNECTIONS` | `active_connections` |
+| `CERVER_STATS_FIELD_TOTAL_CLIENTS` | `total_clients` |
+| `CERVER_STATS_FIELD_RECEIVED_PACKETS` | `received_packets` |
+| `CERVER_STATS_FIELD_RECEIVED_BYTES` | `received_bytes` |
+| `CERVER_STATS_FIELD_SENT_PACKETS` | `sent_packets` |
+| `CERVER_STATS_FIELD_SENT_BYTES` | `sent_bytes` |
+
+`CERVER_STATS_FIELD_ALL` has every bit.
+
 ## Types
 
 | Type | What it is |
@@ -485,6 +518,9 @@ Prints the stats of the cerver, and the packets received and sent by type when `
 | `CerverDrainPolicy` | `CERVER_DRAIN_POLICY_NONE`, `RUN`, `REJECT` |
 | `CerverInfo` | The `name`, the `alias`, the `welcome` message, the time it started and its `uptime` in seconds |
 | `CerverStats` | The packets, receives and bytes from the clients and the on hold connections, the packets and bytes sent, the current and total clients and connections, the clients registered in the current threshold time (`unique_clients`), the rejected connections, the reset of the counters (`threshold_time`, `threshold_start`), and the packets per type received and sent |
+| `CerverStatsSummary` | The stats that a cerver sends to a client that asks for them (since 1.9.3), an object of the [[Serializer]] (`cerver_stats_summary_schema`) |
+| `CerverStatsRequest` | The `fields` that a client asks for (since 1.9.4), an object of the [[Serializer]] (`cerver_stats_request_schema`) |
+| `CerverStatsField` | The bits of the fields of a `CerverStatsSummary` |
 | `CerverUpdate` | What an update gets: `cerver` and `args` |
 | `CerverSummary` | The info of a cerver that it sends to its clients (see [[Protocol]]) |
 

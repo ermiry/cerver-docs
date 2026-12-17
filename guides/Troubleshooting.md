@@ -10,7 +10,7 @@ Common problems and how to solve them.
 
 **A `%ld` with a `u64` does not build.** The functions with a format are checked by the compiler; with `WERROR=1` the warning is an error. Use `%lu` with a cast, or `PRIu64`.
 
-**It does not build on macOS.** Cerver builds in Linux, natively or in Docker (see [[Building]]); the macOS port is planned for cerver 1.9.1.
+**It does not build on macOS.** Cerver builds in Linux, natively or in Docker (see [[Building]]); the macOS port is planned for a later 1.9.x.
 
 **`cerver needs _GNU_SOURCE before any system header`.** Build your program with `-D _GNU_SOURCE`: gcc and clang do not define it (see [[Building]]).
 

@@ -1,6 +1,6 @@
 # Building
 
-Cerver builds in Linux, with gcc 16.2 (the compiler of its CI), g++ or clang, and GNU `make`. It only links pthreads and libm, both in glibc. macOS is not supported yet: its port is planned for cerver 1.9.1.
+Cerver builds in Linux, with gcc 16.2 (the compiler of its CI), g++ or clang, and GNU `make`. It only links pthreads and libm, both in glibc. macOS is not supported yet: its port is planned for a later 1.9.x.
 
 ## Dependencies
 

@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, and from 1.8.2 to 1.9. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, and from 1.9 to 1.9.5. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
@@ -90,6 +90,35 @@ The protocol does not change: a 1.9 talks with a 1.8.2. Every include and some s
 - **New:** `cerver/crypto/random.h`, `c_string_copy_bounded ()`, `dlist_get_apply ()`, `htab_get_apply ()`, `avl_get_node_data_apply ()`, `lobby_get_reference ()`, `lobby_search_with_id_reference ()`, `timer_get_gmt_time_r ()`, `timer_get_local_time_r ()` and `thpool_has_queued ()`.
 - **Deprecated** (with `DEPRECATED ()`, they go away in the 3.0): `cerver_set_sockets_pool_init ()`, `game_set_player_comparator ()`, `lobby_stats_set_threshold_time ()`, `lobby_get ()` and `lobby_search_with_id ()` (they return a lobby without a reference), `timer_get_gmt_time ()` and `timer_get_local_time ()`.
 - **The structs change:** `Cerver` has `stop_pipe` and no `auth_packet`, `JobQueue` has `requests`, `Thpool` has `queue_awaited` and its waiter, and the events, the errors and their data have `shared_args`.
+
+## From 1.9 to 1.9.5
+
+The releases 1.9.1 to 1.9.5 are fixes and additions of the core: the wire does not change, a 1.9.5 talks with a 1.9, and nothing has to be enabled for an application to keep working. What can change its behaviour:
+
+### 1.9.1 and 1.9.2
+
+- **The direct reads of a client keep their connection:** `client_connect_to_cerver ()` returns 1 when the info of the cerver can not be read, and `client_request_to_cerver ()` and its async one only close the connection when the response can not be read; the application connects it again or ends it with `client_connection_end ()` (they freed it before).
+- **The functions that create return `NULL` when an allocation of theirs fails** (`cerver_create ()`, `client_create ()`, `connection_create_empty ()`, `str_new ()` and others), instead of an object without that part.
+- **The drain waits its timeout once** for every connection, and the waits of a `ThreadGroup` use the monotonic clock (see [[Lifecycle]]).
+
+### 1.9.3
+
+Three additions, off by default; the `Cerver` and the `Client` grow at their end:
+
+- **The stats for the clients:** `cerver_set_stats_requests ()` and `client_request_cerver_stats ()`, with `CLIENT_EVENT_CERVER_STATS` (see [[Cerver]] and [[Clients]]).
+- **The resync of a corrupted stream:** `cerver_set_receive_resync ()` and `client_set_receive_resync ()` (see [[Receive]]).
+- **SHA-256 with the instructions of ARMv8**, used when the processor has them (see [[SHA256]]).
+
+### 1.9.4
+
+- **The setters of the data release what they replace:** `cerver_set_cerver_data ()`, `player_set_data ()`, `lobby_set_game_settings ()` and `lobby_set_game_data ()`; a program that released the old value after it set a new one releases it twice now.
+- **The stats are updated with atomics in every thread**, and **a stats request can ask for some fields** with `client_request_cerver_stats_with_fields ()`.
+- `xtoi ()` takes the value without sign, `c_string_trim ()` takes `NULL`, and `job_queue_start ()` creates its thread once when many threads start the queue.
+
+### 1.9.5
+
+- **A received file never overwrites another one:** the files cervers and the clients save it as `<time>-<random>-<name>` with `O_EXCL`, and try another number while the name exists (see [[Files]]). The files of a client were `<time>-<name>` before: an application takes the path from the `saved_filename` of its upload callback. `file_receive_actual ()` does not open a path that exists.
+- **`files_sanitize_filename ()` is documented:** it removes the spaces, the bytes that are not ASCII and most of the punctuation, so different names can end up the same.
 
 ## See also
 
