@@ -18,6 +18,16 @@ How the bytes that a socket receives become packets. A `recv ()` can end anywher
 
 A packet whose size is smaller than its header, or bigger than the maximum of the cerver or the client (`cerver_set_max_received_packet_size ()`, `client_set_max_received_packet_size ()`), closes its connection right away: its bytes can not be skipped safely. A header of another format, with unknown flags or with reserved bytes that are not zero closes it too (see [[Protocol]]).
 
+### The resync of a corrupted stream
+
+Since 1.9.3, `cerver_set_receive_resync ()` (see [[Cerver]]) and `client_set_receive_resync ()` (see [[Clients]]) let a corrupted stream continue instead of closing its connection. A header that does not decode, or a packet with an invalid size, means that the stream is corrupted; with the resync:
+
+- the rest of the received buffer is searched for the next header that decodes and has a valid size, from the byte after the start of the bad one, and the packets continue from it;
+- the bad bytes count as one bad packet, so the limit of the bad packets still drops the connection;
+- the connection is closed when the buffer has no valid header: the search does not cross to the next buffer.
+
+Both are off by default (`CERVER_DEFAULT_RECEIVE_RESYNC` and `CLIENT_DEFAULT_RECEIVE_RESYNC`, `false`), and then the connection is closed as before. Random bytes can look like a valid header, so the resync is for peers that only send cerver packets over a link that can corrupt them, not for any peer of the network.
+
 ### Bytes after a packet
 
 Some packets are followed by bytes that are not packets, like the contents of a file after its `FileHeader` (see [[Files]]). The `trailing` bytes of the handle are the ones of the buffer that come after the packet that is being handled, and the upload handler takes them before reading the rest of the file from the socket.

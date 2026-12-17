@@ -26,6 +26,7 @@ Every setter of cerver with its default, in one place. Each one is described in 
 | `cerver_set_drain_timeout ()` | 32 seconds | [[Cerver]] |
 | `cerver_set_check_packets ()` | `false` | [[Cerver]] |
 | `cerver_set_max_bad_packets ()` | 16 | [[Cerver]] |
+| `cerver_set_receive_resync ()` | `false`, a corrupted stream closes its connection | [[Receive]] |
 | `cerver_set_inactive_clients ()` | Off; 60 seconds, checked every 30 | [[Cerver]] |
 | `cerver_set_update ()`, `cerver_set_update_interval ()` | Off | [[Cerver]] |
 | `cerver_set_alias ()` | `"my-cerver"` | [[Cerver]] |
@@ -79,6 +80,7 @@ Every setter of cerver with its default, in one place. Each one is described in 
 | `client_set_max_received_packet_size ()` | 65507 bytes | [[Clients]] |
 | `client_set_check_packets ()` | `false` | [[Clients]] |
 | `client_set_max_bad_packets ()` | 16 | [[Clients]] |
+| `client_set_receive_resync ()` | `false`, a corrupted stream closes its connection | [[Receive]] |
 | `connection_set_max_sleep ()` | 60 seconds | [[Connections]] |
 | `connection_set_connect_timeout ()` | 4096 ms | [[Connections]] |
 | `connection_set_receive ()` | `true` | [[Connections]] |

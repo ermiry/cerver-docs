@@ -367,6 +367,14 @@ void cerver_set_max_bad_packets (Cerver *cerver, u8 max_bad_packets);
 
 Sets how many bad packets an authenticated connection can send before it is dropped. A bad packet fails `packet_check ()` or has an unknown type, and its sender gets a `CERVER_ERROR_PACKET_ERROR`. 0 disables the limit. The default is `CERVER_DEFAULT_MAX_BAD_PACKETS`, 16.
 
+#### `cerver_set_receive_resync ()`
+
+``` c
+void cerver_set_receive_resync (Cerver *cerver, bool value);
+```
+
+Since 1.9.3. With `true`, a corrupted stream of a client continues at its next valid header of the received buffer instead of closing its connection; the bad bytes are one bad packet (see [[Receive]]). The default is `CERVER_DEFAULT_RECEIVE_RESYNC`, `false`. Random bytes can look like a valid header: use it with peers that only send cerver packets.
+
 #### `cerver_set_inactive_clients ()`
 
 ``` c

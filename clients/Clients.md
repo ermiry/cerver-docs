@@ -133,6 +133,14 @@ void client_set_max_bad_packets (Client *client, u8 max_bad_packets);
 
 Sets how many bad packets a connection can receive before the client ends it; 0 disables the limit. The default is `CLIENT_DEFAULT_MAX_BAD_PACKETS`, 16.
 
+#### `client_set_receive_resync ()`
+
+``` c
+void client_set_receive_resync (Client *client, bool value);
+```
+
+Since 1.9.3. With `true`, a corrupted stream from a cerver continues at its next valid header instead of closing the connection, like `cerver_set_receive_resync ()` (see [[Receive]]). The default is `CLIENT_DEFAULT_RECEIVE_RESYNC`, `false`; use it only with cervers that send cerver packets.
+
 ### Connections
 
 #### `client_connection_create ()`
