@@ -442,6 +442,8 @@ void cerver_set_cerver_data (Cerver *cerver, void *data, Action delete_data);
 
 Keeps `data` in the cerver, in `cerver->cerver_data`, released in its teardown with `delete_data`, or with `free ()` if it is `NULL`. Only a custom cerver sets its own: a game or a files cerver uses it.
 
+Since 1.9.4, a different data **releases the one that it replaces**, with its delete or with `free ()`, also the data of the type of the cerver (its game or its files cerver); the same data again is kept. Before, the old data was replaced without being released.
+
 ### Admins
 
 #### `cerver_set_admin_enable ()`

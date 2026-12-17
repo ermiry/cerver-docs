@@ -35,7 +35,9 @@ Sets the id of the player, like the name of its user; the scoreboards use it (se
 void player_set_data (Player *player, void *data, Action data_delete);
 ```
 
-Keeps data of the game in the player, released with `data_delete` when the player is deleted.
+Keeps data of the game in the player, released with `data_delete` when the player is deleted, or with `free ()` when it is `NULL`.
+
+Since 1.9.4, a different data **releases the one that it replaces**, with its delete or with `free ()`; the same data again is kept. Before, the old data was replaced without being released.
 
 #### `player_get_from_lobby ()`, `player_get_le_from_lobby ()`, `player_get_with_sock_fd_list ()`
 

@@ -131,7 +131,9 @@ void lobby_set_game_settings (Lobby *lobby, void *game_settings, Action game_set
 void lobby_set_game_data (Lobby *lobby, void *game_data, Action game_data_delete);
 ```
 
-Keep the settings and the data of the game in the lobby, released with their delete functions when the lobby is.
+Keep the settings and the data of the game in the lobby, released with their delete functions when the lobby is, or with `free ()` when the delete is `NULL`.
+
+Since 1.9.4, a different value **releases the one that it replaces**, with its delete or with `free ()`, like the teardown does; the same value again is kept. Before, the old value was replaced without being released: an app that kept using it, or released it after it set a new one, has to stop doing it.
 
 ### Search
 
