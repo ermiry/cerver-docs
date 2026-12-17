@@ -255,6 +255,17 @@ void client_requests_wait (Client *client);
 
 Waits until every async request and connection of the client has ended. It can not be called from the handlers of the client, that run in those threads.
 
+#### `client_request_cerver_stats ()`, `client_request_cerver_stats_with_fields ()`
+
+``` c
+unsigned int client_request_cerver_stats (Client *client, Connection *connection);
+unsigned int client_request_cerver_stats_with_fields (Client *client, Connection *connection, u64 fields);
+```
+
+Ask the cerver of a connection for its stats (since 1.9.3), or for some of their fields (since 1.9.4, the `CerverStatsField` bits, `CERVER_STATS_FIELD_ALL` for every one; see `cerver_set_stats_requests ()` in [[Cerver]]). The answer arrives like any other packet of the connection: its update thread, or a direct read, triggers `CLIENT_EVENT_CERVER_STATS` with the `CerverStatsSummary` as the `response_data` of the event data, that the event data releases; the fields that were not asked for are 0. A cerver whose stats requests are not enabled does not answer, and a 1.9.3 cerver answers every field.
+
+- **Return** 0 if the request was sent, 1 for a `NULL` argument or when it could not be created or sent.
+
 ### End
 
 #### `client_connection_stop ()`, `client_connection_close ()`, `client_connection_end ()`

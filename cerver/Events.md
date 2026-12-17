@@ -57,7 +57,8 @@ Registering an event again replaces its action. The arguments of the previous on
 | `CLIENT_EVENT_CERVER_TEARDOWN` | The cerver is going to teardown; the connection is closed (or reconnects) right after |
 | `CLIENT_EVENT_AUTH_SENT`, `_SUCCESS_AUTH` | The authentication of the connection was sent, and it succeeded (see [[Auth]]) |
 | `CLIENT_EVENT_LOBBY_CREATE`, `_LOBBY_JOIN`, `_LOBBY_LEAVE`, `_LOBBY_START`, `_LOBBY_UPDATE`, `_LOBBY_DESTROY`, `_GAME_INIT` | The answers of a game cerver, with a `LobbySummary` in `response_data` (see [[Game]]) |
-| `CLIENT_EVENT_CERVER_STATS`, `_CERVER_GAME_STATS`, `_MAX_AUTH_TRIES` | Reserved: the 1.x protocol has no packet that triggers them |
+| `CLIENT_EVENT_CERVER_STATS` | The stats that the client asked for arrived (since 1.9.3), with a `CerverStatsSummary` in `response_data` (see `client_request_cerver_stats ()` in [[Clients]]) |
+| `CLIENT_EVENT_CERVER_GAME_STATS`, `_MAX_AUTH_TRIES` | Reserved: the 1.x protocol has no packet that triggers them |
 
 ## Usage
 

@@ -31,6 +31,7 @@ Every setter of cerver with its default, in one place. Each one is described in 
 | `cerver_set_alias ()` | `"my-cerver"` | [[Cerver]] |
 | `cerver_set_welcome_msg ()` | None | [[Cerver]] |
 | `cerver_stats_set_threshold_time ()` | 0, never reset | [[Cerver]] |
+| `cerver_set_stats_requests ()` | `false`, the requests are ignored | [[Cerver]] |
 | `cerver_set_app_handlers ()`, `cerver_set_custom_handler ()` | None | [[Handlers]] |
 | `cerver_set_app_handler_delete ()` and the others | `true` | [[Handlers]] |
 | `cerver_set_multiple_handlers ()` | Off | [[Handlers]] |
