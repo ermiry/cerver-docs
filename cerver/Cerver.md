@@ -218,6 +218,45 @@ Sets the literal IPv4 or IPv6 address that the cerver binds, like `"127.0.0.1"`,
 
 - **Returns** 0 on success, 1 if it is not a valid ip; a host name is not valid.
 
+#### `cerver_listener_add ()`
+
+``` c
+unsigned int cerver_listener_add (
+	Cerver *cerver, const char *address, const u16 port, u32 *listener_id
+);
+```
+
+Adds another address and port where a TCP cerver listens (since 1.9.6). Call it before `cerver_start ()`; there is no limit of listeners.
+
+- **`address`**: a literal IPv4 or IPv6 address, like the one of `cerver_set_bind_address ()`. `NULL` binds every address of the family that the cerver uses when it starts.
+- **`port`**: 0 lets the kernel select one, that `cerver_listener_get_port ()` returns once the cerver started.
+- **`listener_id`**: gets the id of the listener, can be `NULL`. The ids are consecutive from 1; `CERVER_LISTENER_MAIN` (0) is the address and port of the cerver.
+- **Returns** 0 on success, 1 on error: a cerver that already started, one that uses UDP, or an address that is not valid.
+
+Every listener uses the connection queue, the reusable flags and the `ipv6_only` of the cerver. The start is all or nothing: if one of them can not be opened, or two have the same address and port, the cerver does not start; `"0.0.0.0"` and `"::"` in the same port need `cerver_set_ipv6_only ()`. The report that the clients get has the port of the main one.
+
+With more listeners, `CERVER_HANDLER_TYPE_THREADS` waits in a `poll ()`, as `CERVER_HANDLER_TYPE_POLL`: any signal with a handler that arrives to the thread of `cerver_start ()` stops the cerver, also with `SA_RESTART`.
+
+``` c
+u32 private_id = 0;
+(void) cerver_listener_add (cerver, "127.0.0.1", MY_PRIVATE_PORT, &private_id);
+
+// in a handler
+if (connection_get_listener (packet->connection) == private_id) {
+	// it came from the private port
+}
+```
+
+#### `cerver_get_n_listeners ()`, `cerver_listener_get_port ()`, `cerver_listener_get_accepted ()`
+
+``` c
+u32 cerver_get_n_listeners (const Cerver *cerver);
+u16 cerver_listener_get_port (const Cerver *cerver, const u32 listener_id);
+u64 cerver_listener_get_accepted (const Cerver *cerver, const u32 listener_id);
+```
+
+How many listeners the cerver has, with the main one; the port of one of them, the real one once it is open; and the connections that it accepted, without the ones that were closed because the process had no more file descriptors. The last two return 0 when there is no listener with that id.
+
 #### `cerver_set_ipv6_only ()`
 
 ``` c
