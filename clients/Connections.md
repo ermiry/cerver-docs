@@ -178,6 +178,14 @@ Makes the connection reconnect when its cerver closes it or it is lost, waiting 
 
 ### State
 
+#### `connection_get_listener ()`
+
+``` c
+u32 connection_get_listener (const Connection *connection);
+```
+
+The id of the listener of the cerver that accepted the connection (since 1.9.6, see `cerver_listener_add ()` in [[Cerver]]): `CERVER_LISTENER_MAIN` for the address and port of the cerver, and for the connections of a client.
+
 #### `connection_get_state ()`
 
 ``` c

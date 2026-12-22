@@ -18,7 +18,7 @@ A job that was queued but is dropped before it runs, by a drain that rejects or 
 
 ### Draining
 
-`thpool_drain ()` stops accepting jobs and waits for the ones in progress. With `run_queued`, the queued jobs still run until the timeout; without it, they are rejected right away. After the timeout, the queued jobs that are left are rejected. `thpool_destroy ()` stops the threads after their current job and rejects what is still queued.
+`thpool_drain ()` stops accepting jobs and waits for the ones in progress. With `run_queued`, the queued jobs still run until the timeout; without it, they are rejected right away. After the timeout, the queued jobs that are left are rejected. `thpool_drain_until ()` does the same with a deadline, so several drains can share the same one. `thpool_destroy ()` stops the threads after their current job and rejects what is still queued.
 
 ### Stats
 
@@ -158,6 +158,18 @@ unsigned int thpool_drain (Thpool *thpool, bool run_queued, time_t timeout);
 Stops accepting jobs and waits for the current ones (see above). A timeout of `THPOOL_DRAIN_TIMEOUT_NONE` (0) waits until every job has finished.
 
 - **Returns** 0 if every job finished, 1 if some threads are still working.
+
+#### `thpool_drain_until ()`
+
+``` c
+unsigned int thpool_drain_until (
+	Thpool *thpool, bool run_queued, const struct timespec *deadline
+);
+```
+
+Like `thpool_drain ()`, with a deadline of `CLOCK_MONOTONIC` instead of seconds (since 1.9.6). `NULL` waits until every job has finished. With a deadline that already passed it does not wait: the queued jobs are rejected.
+
+- **Returns** 0 if every job finished, 1 if there was still work at the deadline.
 
 ### State and stats
 

@@ -8,6 +8,7 @@ Every setter of cerver with its default, in one place. Each one is described in 
 |---|---|---|
 | `cerver_set_handler_type ()` | `CERVER_HANDLER_TYPE_NONE`, required for TCP | [[Cerver]] |
 | `cerver_set_bind_address ()` | Every address of the family | [[Cerver]] |
+| `cerver_listener_add ()` | Only the address and port of the cerver | [[Cerver]] |
 | `cerver_set_ipv6_only ()` | `false` (dual stack) | [[Cerver]] |
 | `cerver_set_connection_queue ()` | `SOMAXCONN` | [[Cerver]] |
 | `cerver_set_reusable_address_flags ()` | `false` | [[Cerver]] |

@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, and from 1.9 to 1.9.5. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, and from 1.9.5 to 1.9.6. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
@@ -119,6 +119,16 @@ Three additions, off by default; the `Cerver` and the `Client` grow at their end
 
 - **A received file never overwrites another one:** the files cervers and the clients save it as `<time>-<random>-<name>` with `O_EXCL`, and try another number while the name exists (see [[Files]]). The files of a client were `<time>-<name>` before: an application takes the path from the `saved_filename` of its upload callback. `file_receive_actual ()` does not open a path that exists.
 - **`files_sanitize_filename ()` is documented:** it removes the spaces, the bytes that are not ASCII and most of the punctuation, so different names can end up the same.
+
+## From 1.9.5 to 1.9.6
+
+The wire does not change, a 1.9.6 talks with a 1.9.5, and nothing has to be enabled.
+
+- **`Cerver` and `Connection` are bigger:** their new fields are at their end, so a binary that allocates or embeds them, and a binding with their layouts, has to be built again.
+- **A TCP cerver can listen in more than one address and port** with `cerver_listener_add ()`, and `connection_get_listener ()` tells where a connection came from (see [[Cerver]]).
+- **A cerver with the port 0** logs the port that the kernel gave it; read it with `cerver_listener_get_port (cerver, CERVER_LISTENER_MAIN)`.
+- **`thpool_drain_until ()`** drains a thpool with a deadline of `CLOCK_MONOTONIC` (see [[Threadpool]]).
+- **`files_sanitize_filename ()` takes a linear time,** with the same results.
 
 ## See also
 
