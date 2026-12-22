@@ -8,7 +8,7 @@ The addresses of cerver, in IPv4 and IPv6: resolving host names, parsing literal
 
 ### Families
 
-- **A cerver** binds the family of its bind address (`cerver_set_bind_address ()`, see [[Cerver]]): `"0.0.0.0"` or `"127.0.0.1"` for IPv4, `"::"` or `"::1"` for IPv6. An IPv6 cerver with `cerver_set_ipv6_only (cerver, false)`, the default, also accepts IPv4 connections in the same socket (dual stack), that arrive as `::ffff:a.b.c.d`.
+- **A cerver** binds the family of its bind address (`cerver_set_bind_address ()`, see [[Cerver]]): `"0.0.0.0"` or `"127.0.0.1"` for IPv4, `"::"` or `"::1"` for IPv6. An IPv6 cerver with `cerver_set_ipv6_only (cerver, false)`, the default, also accepts IPv4 connections in the same socket (dual stack), that arrive as `::ffff:a.b.c.d`. A TCP cerver can listen in more addresses and ports, of any family, with `cerver_listener_add ()`.
 - **A client** resolves the host of its connection to every address of both families, alternating them and starting with the preferred one, and tries them in that order (see [[Connections]]). Each family keeps the order of `getaddrinfo ()` (RFC 6724).
 
 ### IPv4 inside IPv6

@@ -30,7 +30,7 @@ When the process has no fds left, `accept ()` fails while the connection stays i
 
 ### Stopping
 
-A signal that interrupts `accept ()` or `poll ()` (a handler without `SA_RESTART`) stops the cerver, and `cerver_shutdown ()` wakes up a thread that is blocked in them: the listening socket is shut down, so its fd can not be reused while the thread is still inside `accept ()`. See [[Lifecycle]].
+A signal that interrupts `accept ()` (a handler without `SA_RESTART`) or `poll ()` (any handler) stops the cerver, and `cerver_shutdown ()` wakes up a thread that is blocked in them: the listening socket is shut down, so its fd can not be reused while the thread is still inside `accept ()`. See [[Lifecycle]].
 
 ## Receiving
 
