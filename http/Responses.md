@@ -117,7 +117,7 @@ int main (void) {
 
 		HttpCerver *http_cerver = http_cerver_get (web_cerver);
 		(void) http_cerver_add_responses_header (
-			http_cerver, HTTP_HEADER_CACHE_CONTROL, "no-store"
+			http_cerver, HTTP_HEADER_CACHE_CONTROL, "no-cache"
 		);
 
 		HttpGroup *root = http_cerver_group_create (http_cerver, "/");
@@ -132,6 +132,10 @@ int main (void) {
 		if (!cerver_set_bind_address (web_cerver, "127.0.0.1")) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
+
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
 
 		(void) cerver_teardown (web_cerver);
 	}
@@ -183,7 +187,8 @@ To create a json with many values, see [[JSON]].
 Every response has `Server` and `Connection: close`. cerver adds the others when it sends it, only when the response does not have them:
 
 - the ones of `http_cerver_add_responses_header ()`, `Date` and `X-Request-Id`, see [[HTTP]];
-- `Access-Control-Allow-Origin` and `Vary` on a route with CORS, see [[HttpSecurity]];
+- `Access-Control-Allow-Origin` on a route with CORS, see [[HttpSecurity]];
+- `Vary` on a route with CORS or with compression;
 - `ETag` and `Content-Encoding` on a route that has them.
 
 `http_response_add_header ()` replaces the header with the same type; `http_response_header_add ()` keeps it and adds another one, like a second `Set-Cookie`. Both reject a value with a line break, so a value that came from the client can not add headers to the response.
@@ -196,7 +201,7 @@ A response can be created once, when the program starts, and be sent by many han
 
 ### Files
 
-`http_response_send_file ()` sends the file with its `Content-Type`, that comes from its extension, its `Content-Length`, its `ETag` and its `Last-Modified`. A client that already has that version gets a 304 without a body.
+`http_response_send_file ()` sends the file with its `Content-Type`, that comes from its extension, its `Content-Length`, its `ETag` and its `Last-Modified`. With a status 200, a client that already has that version gets a 304 without a body.
 
 The path is opened as it is. **Never use a path that comes from the client**: with `../` it can leave the directory and send any file that the process can read. Choose the file from a value that you check, or serve a directory with [[Static]].
 
@@ -217,7 +222,7 @@ A body is compressed when all of this is true:
 - cerver was compiled with `ZLIB=1`, see [[Building]];
 - the `Accept-Encoding` of the request accepts gzip;
 - the body has at least the size of `http_cerver_set_compression_min_size ()`, 1024 bytes by default;
-- its `Content-Type` is a text, a json, JavaScript, XML or SVG;
+- its `Content-Type` is a text, a json, JavaScript, XML, SVG or a form;
 - the response has no `Content-Encoding`, and its status is not 204, 206 or 304;
 - the result is smaller.
 
@@ -229,7 +234,7 @@ Do not compress a response that mixes a secret with a text that the client chose
 
 A stream sends the headers first and the body in pieces. An HTTP/1.1 client gets it with `Transfer-Encoding: chunked`; an HTTP/1.0 one, until the connection closes. The response must not have a `Content-Length`.
 
-The status is already sent when the body starts, so an error in the middle can not change it: check first what can fail. When a piece fails, the client left: stop producing. The time of `http_cerver_set_send_timeout_milliseconds ()` is for each piece, not for the whole stream, see [[HttpLimits]].
+The status is already sent when the body starts, so an error in the middle can not change it: check first what can fail. When a piece fails, the client left or it is too slow: stop producing. The time of `http_cerver_set_send_timeout_milliseconds ()` is for each piece, not for the whole stream, see [[HttpLimits]].
 
 ## Reference
 
@@ -373,7 +378,7 @@ u8 http_response_send_file (
 );
 ```
 
-Sends a file, see [Files](#files). Returns 1 when the file does not exist, and then nothing was sent: the handler can answer with a 404.
+Sends a file, see [Files](#files). Returns 0, or 1 when the file can not be read or could not be sent complete. In the second case the response already started: to answer with a 404, check before that the file can be read.
 
 #### `http_response_send_file_generate ()`
 
@@ -393,7 +398,7 @@ Works like `http_response_send_file ()` with a path from a `printf ()` format. A
 u8 http_response_handle_video (const HttpReceive *http_receive, const char *filename);
 ```
 
-Sends a video as the `Range` of the request says: a piece with 206, the whole video with 200 when there is no range or it is not valid, and a 416 when the range starts after its end. A range without an end sends at most the size of `http_cerver_set_video_chunk_size ()`, and the player asks for the next one. Returns 1 when the video does not exist, and then nothing was sent.
+Sends a video as the `Range` of the request says: a piece with 206, the whole video with 200 when there is no range or it is not valid, and a 416 when the range starts after its end. A range without an end sends at most the size of `http_cerver_set_video_chunk_size ()`, and the player asks for the next one. Returns 1 when the video does not exist, and then nothing was sent, or when it could not be sent complete.
 
 #### `http_response_handle_video_generate ()`
 
@@ -411,7 +416,7 @@ Works like `http_response_handle_video ()` with a path from a `printf ()` format
 HttpResponse *http_response_create (const http_status status, const void *data, size_t data_len);
 ```
 
-Creates a response with a status and a copy of a body, that can be `NULL`. Release it with `http_response_delete ()`. `NULL` without memory.
+Creates a response with a status and a copy of a body, that can be `NULL`. Release it with `http_response_delete ()`. `NULL` when it can not be created.
 
 #### `http_response_get ()`
 
@@ -570,7 +575,7 @@ Creates a response with a json that is not copied nor released, and its headers 
 
 ### Headers
 
-They return 0, or 1 when the header was not added: a `NULL` argument, a type that does not exist, a value with a line break, or a header that does not fit in the limit of `http_cerver_set_max_response_headers_size ()`, 16 KB by default. The value is copied.
+They return 0, or 1 when the header was not added: a `NULL` argument, a type that does not exist, a value with a line break, or a header that does not fit in the limit of `http_cerver_set_max_response_headers_size ()`, 16 KB by default. The `Content-Type` and the `Content-Length` of their own functions do not have that limit. `http_response_add_json_headers ()` and `http_response_add_video_headers ()` return nothing. The value is copied.
 
 #### `http_response_add_header ()`
 
@@ -757,7 +762,7 @@ u8 http_response_create_and_send (
 );
 ```
 
-Creates a response with a copy of a body, sends it and releases it. It has no `Content-Type`.
+Creates a response with a copy of a body, sends it and releases it. It has no `Content-Type` nor `Content-Length`: the client knows the end of the body when the connection closes.
 
 #### `http_response_compile ()`
 
@@ -944,7 +949,7 @@ Returns the current time. The text belongs to the thread and is valid until its 
 bool http_date_parse (const char *value, const size_t length, time_t *seconds);
 ```
 
-Reads a date in that same format. Returns `false` for any other.
+Reads a date in that same format. Returns `false` for any other. It does not check that the day exists in its month.
 
 ### Others
 

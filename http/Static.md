@@ -10,6 +10,7 @@ An API and the files of its site:
 
 ``` c
 #include <signal.h>
+#include <unistd.h>
 
 #include <cerver/http/http.h>
 
@@ -32,9 +33,15 @@ static void home_handler (
 
 	(void) request;
 
-	if (http_response_send_file (http_receive, HTTP_STATUS_OK, PUBLIC_PATH "/index.html")) {
+	// once the file starts to be sent, there is no other response
+	if (access (PUBLIC_PATH "/index.html", R_OK)) {
 		(void) http_response_send (not_found_error, http_receive);
+		return;
 	}
+
+	(void) http_response_send_file (
+		http_receive, HTTP_STATUS_OK, PUBLIC_PATH "/index.html"
+	);
 
 }
 
@@ -78,6 +85,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -106,8 +117,8 @@ $ curl http://127.0.0.1:8080/css/other.css
 A request gets a file when all of this is true:
 
 - it is a `GET` or a `HEAD` and no route handles it;
-- its path has a `.`, so a file without an extension is not served;
-- the path inside one of the directories is a regular file. The directories are searched in the order in which they were added, and the first one that has the file serves it.
+- its url has a `.` in any place: `/LICENSE` is not served, and `/v1.0/LICENSE` is;
+- the path inside one of the directories is a regular file, with less than 256 bytes in total. The directories are searched in the order in which they were added, and the first one that has the file serves it.
 
 The url is used **without decoding it**: a file with a space or an accent in its name is not found. A directory is never listed, and it has no index page: add a route for `/`, like the example.
 

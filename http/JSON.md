@@ -18,6 +18,7 @@ A route that reads an order and answers its total:
 
 #define MAX_BODY_SIZE		(16 * 1024)
 #define MAX_QUANTITY		1000
+#define MAX_PRICE			1000000
 
 static Cerver *web_cerver = NULL;
 
@@ -67,7 +68,7 @@ static void orders_handler (
 
 	if (
 		!json_unpack (json, "{s:s, s:i, s:F}", "product", &product, "quantity", &quantity, "price", &price)
-		&& (quantity > 0) && (quantity <= MAX_QUANTITY) && (price >= 0)
+		&& (quantity > 0) && (quantity <= MAX_QUANTITY) && (price >= 0) && (price <= MAX_PRICE)
 	) {
 		order_send (http_receive, product, quantity, price);
 	}
@@ -107,6 +108,10 @@ int main (void) {
 		if (!cerver_set_bind_address (web_cerver, "127.0.0.1")) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
+
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
 
 		(void) cerver_teardown (web_cerver);
 	}
@@ -172,7 +177,7 @@ A document has to be an object or an array, without anything after it. Its error
 | `JSON_DECODE_ANY` | Accepts a document that is only a text, a number, a bool or a null |
 | `JSON_DISABLE_EOF_CHECK` | Ignores what goes after the document |
 | `JSON_DECODE_INT_AS_REAL` | The integers are read as reals |
-| `JSON_ALLOW_NUL` | Accepts `\u0000` in a text. Then use `json_string_length ()` |
+| `JSON_ALLOW_NUL` | Accepts `\u0000` in a text, but not in a key. Then use `json_string_length ()` |
 
 An integer that does not fit in 64 bits is an error, and a text that is not UTF-8 too.
 
@@ -213,7 +218,7 @@ Create a text with these functions, and not with `snprintf ()`: they escape the 
 | `{}` | An object: a key with `s` and then its value | The same |
 | `[]` | An array | The same |
 
-After the `s` of a key, `?` makes it optional: `"{s?i}"`. An optional key that is missing does not change its variable, so give it a value before.
+In `json_unpack ()`, a `?` after the `s` of a key makes it optional: `"{s?i}"`. An optional key that is missing does not change its variable, so give it a value before. In `json_pack ()`, a value `s?`, `o?` or `O?` that is `NULL` is a null, and with `*`, like `s*`, its key is not added.
 
 The compiler does not check the types: an `int` where a `json_int_t` goes is a wrong value or something worse.
 
@@ -249,7 +254,7 @@ Removes a reference, and releases the value with the last one. `NULL` is ignored
 struct json_t *json_copy (struct json_t *value);
 ```
 
-Returns a new object or array **with the same values** inside, or `NULL` on error.
+Returns a new value, or `NULL` on error. The copy of an object or an array has **the same values** inside, not copies of them.
 
 #### `json_deep_copy ()`
 

@@ -150,6 +150,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -228,9 +232,9 @@ All of this is checked, in this order:
 1. The token is not longer than the maximum, 8192 bytes by default.
 2. Its header names **exactly the algorithm of the cerver**. A token with another one, or with `none`, is rejected: the token never chooses.
 3. The signature is right with the public key.
-4. `exp` is in the future, and `nbf` is not. A token without `exp` is accepted by default: **ask for it** with `http_cerver_auth_set_jwt_require_expiration ()`.
+4. `exp` is in the future, and `nbf` is not. Both have to be integers. A token without `exp` is accepted by default: **ask for it** with `http_cerver_auth_set_jwt_require_expiration ()`.
 5. `iss` and `aud`, when the cerver has them set. `aud` can also be an array that has the value.
-6. A claim that is repeated in the header has the same value in both.
+6. `iss`, `sub` and `aud`, when they are repeated in the header, have the same value in both.
 
 Set the issuer and the audience when the key signs tokens for more than one application: without them, a token of another one is valid here.
 

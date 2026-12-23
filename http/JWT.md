@@ -160,7 +160,7 @@ Decoding checks the signature. The claims are checked with a `jwt_valid_t`:
 | `nbf`, with the same time | `JWT_VALIDATION_TOO_NEW` |
 | A claim that is required is missing | `JWT_VALIDATION_GRANT_MISSING` |
 | A claim that is required has another value | `JWT_VALIDATION_GRANT_MISMATCH` |
-| `iss`, `sub` or `aud` is in the header with another value | `JWT_VALIDATION_ISS_MISMATCH`, `JWT_VALIDATION_SUB_MISMATCH`, `JWT_VALIDATION_AUD_MISMATCH` |
+| `iss`, `sub` or `aud` is in the header with another value (`iss` and `sub`, only when both are texts) | `JWT_VALIDATION_ISS_MISMATCH`, `JWT_VALIDATION_SUB_MISMATCH`, `JWT_VALIDATION_AUD_MISMATCH` |
 
 `jwt_validate ()` returns 0, or all the ones that failed joined with `|`.
 
@@ -172,7 +172,21 @@ A required claim is compared with the whole value. **An `aud` that is an array n
 
 The grants are the claims of the token, and the headers are what goes before them. Each one is a text, an integer or a bool; an array or an object goes in and out as json. The functions that add one fail when it already exists, and the ones that add json replace it.
 
-The getters return `NULL` or 0 when the claim is missing or has another type. `errno` is `ENOENT` when it is missing, and 0 when it has another type.
+The getters of a text return `NULL` when the claim is missing or has another type. The ones of an integer or a bool return **-1 when it is missing** and 0 when it has another type, so compare a bool with 1:
+
+<!-- check: top -->
+``` c
+bool is_admin (jwt_t *jwt);
+
+// true only when the claim is there and it is true
+bool is_admin (jwt_t *jwt) {
+
+	return jwt_get_grant_bool (jwt, "admin") == 1;
+
+}
+```
+
+After a getter of a text, an integer or a bool, `errno` is `ENOENT` when the claim is missing, and 0 when it has another type.
 
 ### Keys
 
@@ -327,7 +341,7 @@ Returns a text, that belongs to the token, or `NULL`.
 long jwt_get_grant_int (jwt_t *jwt, const char *grant);
 ```
 
-Returns an integer, or 0.
+Returns an integer, 0 when it has another type, or **-1 when it is missing**.
 
 #### `jwt_get_grant_bool ()`
 
@@ -335,7 +349,7 @@ Returns an integer, or 0.
 int jwt_get_grant_bool (jwt_t *jwt, const char *grant);
 ```
 
-Returns a bool, or 0.
+Returns 1 or 0, or **-1 when it is missing**: compare it with 1.
 
 #### `jwt_get_grants_json ()`
 
@@ -401,7 +415,7 @@ Returns a text, that belongs to the token, or `NULL`.
 long jwt_get_header_int (jwt_t *jwt, const char *header);
 ```
 
-Returns an integer, or 0.
+Returns an integer, 0 when it has another type, or **-1 when it is missing**.
 
 #### `jwt_get_header_bool ()`
 
@@ -409,7 +423,7 @@ Returns an integer, or 0.
 int jwt_get_header_bool (jwt_t *jwt, const char *header);
 ```
 
-Returns a bool, or 0.
+Returns 1 or 0, or **-1 when it is missing**: compare it with 1.
 
 #### `jwt_get_headers_json ()`
 
@@ -451,7 +465,7 @@ Returns the algorithm of a token.
 const char *jwt_alg_str (const jwt_alg_t alg);
 ```
 
-Returns the name of an algorithm, like `"RS256"`, or `NULL` for a value that is not one.
+Returns the name of an algorithm, like `"RS256"`, or `"Invalid"` for a value that is not one.
 
 #### `jwt_str_alg ()`
 
@@ -611,7 +625,7 @@ Returns a text that is required, or `NULL`.
 long jwt_valid_get_grant_int (jwt_valid_t *jwt_valid, const char *grant);
 ```
 
-Returns an integer that is required, or 0.
+Returns an integer that is required, or -1 when it is missing.
 
 #### `jwt_valid_get_grant_bool ()`
 
@@ -619,7 +633,7 @@ Returns an integer that is required, or 0.
 int jwt_valid_get_grant_bool (jwt_valid_t *jwt_valid, const char *grant);
 ```
 
-Returns a bool that is required, or 0.
+Returns a bool that is required, or -1 when it is missing.
 
 #### `jwt_valid_get_grants_json ()`
 

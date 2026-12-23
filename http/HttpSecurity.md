@@ -76,6 +76,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -113,14 +117,14 @@ A browser does not let the code of a site read the answer of another one, unless
 Then:
 
 - a response to a request with an `Origin` of the whitelist has `Access-Control-Allow-Origin` with it;
-- every response has `Vary: Origin`, so a cache does not mix them;
-- a preflight, the `OPTIONS` that the browser sends before some requests, gets a 204 with `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods` with the methods of the path, and `Access-Control-Allow-Headers` with the headers that it asked for. It does not need authentication. When those headers do not fit in the response, the answer is a 431.
+- every response of those endpoints has `Vary: Origin`, so a cache does not mix them. When a handler sets its own `Vary`, it has to include `Origin`;
+- a preflight, the `OPTIONS` that the browser sends before some requests, with an origin of the whitelist gets a 204 with `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods` with the methods of the path, and `Access-Control-Allow-Headers` with the headers that it asked for. It does not need authentication. When those headers do not fit in the response, the answer is a 431. With another origin the 204 only has `Allow`, and the browser stops.
 
 The origin is compared exactly: it has its scheme, its port when it is not the default one, and no `/` at the end. There are no wildcards, and up to 16 origins.
 
 ### CORS with cookies
 
-A token in the `Authorization` header does not need anything else. A request with cookies does: the browser only gives its answer to the site when it has `Access-Control-Allow-Credentials: true`, and cerver never adds it by itself. With it, that origin acts **as the user**, so do it only for a site that you control, and only with an origin of the whitelist:
+A token in the `Authorization` header does not need anything else. A request with cookies does: the browser only gives its answer to the site when it has `Access-Control-Allow-Credentials: true`, and cerver only adds it by itself in the admin routes with authentication, see [[HttpAdmin]]. With it, that origin acts **as the user**, so do it only for a site that you control, and only with an origin of the whitelist:
 
 - in the response, with `http_response_add_whitelist_cors_header_from_request ()` and, only when it returns 0, `http_response_add_cors_allow_credentials_header ()` (see [[Responses]]);
 - in the preflight, with a handler for `OPTIONS` in the route, because the automatic one does not have that header:
@@ -173,9 +177,9 @@ Behind a proxy every connection comes from the proxy, and the address of the cli
 | `HTTP_TRUSTED_PROXIES_PRIVATE` | The loopback, the private networks and the link local ones |
 | `HTTP_TRUSTED_PROXIES_ALL` | Any |
 
-`X-Forwarded-For` is read from right to left, and the client is the first address that is not a trusted proxy. So what the client wrote on the left does not count. Without that header `X-Real-IP` is used. With an address that is not valid, the client is the one of the connection.
+`X-Forwarded-For` is read from right to left, and the client is the first address that is not a trusted proxy. So, with a list of proxies, what the client wrote on the left does not count. The reading stops at an address that is not valid, and then the client is the last one before it, or the one of the connection. Without that header `X-Real-IP` is used.
 
-Use the list, with only the addresses of your proxies: each one of them can say any address, so it has to write the header itself, like the nginx below, that adds the address that it sees at the end. With `HTTP_TRUSTED_PROXIES_PRIVATE`, any machine of the private network can say that it is another client. **With `HTTP_TRUSTED_PROXIES_ALL` everybody can**: use it only when nothing but the proxy reaches the cerver.
+Use the list, with only the addresses of your proxies: each one of them can say any address, so it has to write the header itself, like the nginx below, that adds the address that it sees at the end. With `HTTP_TRUSTED_PROXIES_PRIVATE`, any machine of the private network can say that it is another client. **With `HTTP_TRUSTED_PROXIES_ALL` the client is the first address of the header, the one that the client itself can write.** Use it only when nothing but the proxy reaches the cerver, and the proxy replaces the header instead of adding to it: `proxy_set_header X-Forwarded-For $remote_addr;`.
 
 `http_request_get_client_ip ()` returns the address, see [[Requests]]. An address is not authentication.
 
@@ -215,7 +219,7 @@ Call them before `cerver_start ()`.
 u8 http_cerver_add_origin_to_whitelist (HttpCerver *http_cerver, const char *domain);
 ```
 
-Adds an origin, that is copied. One of more than 255 bytes is cut, so it never matches. Returns 0, or 1 for a `NULL` argument or when there are already 16.
+Adds an origin, that is copied. It has up to 255 bytes. Returns 0, or 1 for a `NULL` argument or when there are already 16.
 
 #### `http_cerver_print_origins_whitelist ()`
 

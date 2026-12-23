@@ -95,6 +95,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -129,7 +133,7 @@ $ curl -H "X-Admin-Key: $ADMIN_KEY" http://127.0.0.1:8080/internal/cerver/metric
 | Route | What it answers |
 |---|---|
 | `GET cerver/info` | The version of cerver and the info of this one |
-| `GET cerver/stats` | The requests, their times and their sizes by route, the responses by status, and the threads |
+| `GET cerver/stats` | The requests, their times and their sizes by route, the responses by status, and the clients that left |
 | `GET cerver/stats/filesystems` | The space of the disks that were registered |
 | `GET cerver/stats/workers` | The state of the workers that were registered, see [[Workers]] |
 | `GET cerver/metrics` | The metrics, in the text format of Prometheus |
@@ -142,8 +146,9 @@ They tell the version, every path of the API and how much it is used, so they ar
 
 <!-- check: body -->
 ``` c
+// it has to be the first group: the admin routes go in it
 u32 internal = 0;
-if (!cerver_listener_add (cerver, "127.0.0.1", 9090, &internal)) {
+if (!cerver_listener_add (cerver, "127.0.0.1", 9091, &internal)) {
 	HttpGroup *admin = http_cerver_group_create (http_cerver, "internal");
 	http_group_set_listener (admin, internal);
 
@@ -151,6 +156,8 @@ if (!cerver_listener_add (cerver, "127.0.0.1", 9090, &internal)) {
 	http_cerver_enable_admin_routes_authentication (http_cerver, HTTP_ROUTE_AUTH_TYPE_BEARER);
 }
 ```
+
+Create that group before any other, and do not register an `HttpRoute`: if not, the admin routes stay in the public port. `cerver/metrics` and the others also count the requests of the public one.
 
 The types of authentication are the ones of [[HttpAuth]].
 
@@ -167,14 +174,14 @@ scrape_configs:
     authorization:
       credentials_file: /etc/prometheus/token
     static_configs:
-      - targets: ["127.0.0.1:9090"]
+      - targets: ["127.0.0.1:9091"]
 ```
 
 The counters start at 0 each time that the cerver starts.
 
 ### From a browser
 
-A page of another origin reads these routes with `http_cerver_enable_admin_cors_headers ()`. The origin is the one of `http_cerver_admin_set_origin ()`, or the one of the request when it is in the whitelist of [[HttpSecurity]]. With authentication, the preflight of the browser needs it too, and a browser never sends credentials in a preflight. So read the protected routes from a server, and not from a page of another origin.
+A page of another origin reads these routes with `http_cerver_enable_admin_cors_headers ()`. The origin is the one of `http_cerver_admin_set_origin ()`, or the one of the request when it is in the whitelist of [[HttpSecurity]]. With authentication they also have `Access-Control-Allow-Credentials: true`. With authentication, the preflight of the browser needs it too, and a browser never sends credentials in a preflight. So read the protected routes from a server, and not from a page of another origin.
 
 ### The stats of one route
 
@@ -208,7 +215,7 @@ Sets whether `cerver/info` is one of them. The default is `true`.
 void http_cerver_enable_admin_head_handlers (HttpCerver *http_cerver, const bool enable);
 ```
 
-Adds a handler for `HEAD` to each one. The default is `false`.
+Adds a handler for `HEAD` to each one. The default is `false`, and then the one of `GET` answers it in a cerver that uses groups.
 
 #### `http_cerver_enable_admin_options_handlers ()`
 
@@ -224,7 +231,7 @@ Adds a handler for `OPTIONS` to each one, with the same authentication. The defa
 void http_cerver_register_admin_file_system (HttpCerver *http_cerver, const char *path);
 ```
 
-Adds the file system of a path to `cerver/stats/filesystems`. The path is copied.
+Adds the file system of a path to `cerver/stats/filesystems`. The path is copied, up to 127 bytes.
 
 #### `http_cerver_register_admin_worker ()`
 
@@ -313,7 +320,7 @@ Adds the CORS headers to the admin responses. The default is `false`.
 void http_cerver_admin_set_origin (HttpCerver *http_cerver, const char *domain);
 ```
 
-Sets the only origin of those headers. It is copied.
+Sets the only origin of those headers, that every admin response has then. It is copied.
 
 ### Metrics
 
@@ -323,7 +330,7 @@ Sets the only origin of those headers. It is copied.
 String *http_cerver_metrics_generate (const HttpCerver *http_cerver);
 ```
 
-Returns the metrics as a text, released with `str_delete ()`, or `NULL` on error. It is for a route of your own; its content type is `HTTP_METRICS_CONTENT_TYPE`.
+Returns the metrics as a text, released with `str_delete ()`. Without memory it is `NULL` or empty. It is for a route of your own; its content type is `HTTP_METRICS_CONTENT_TYPE`.
 
 ### Stats
 

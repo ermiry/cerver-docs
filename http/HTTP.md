@@ -62,6 +62,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -114,7 +118,7 @@ Both belong to cerver and live until the handler returns: copy what has to outli
 1. The request line and the headers arrive, inside their limits and their timeout.
 2. cerver finds the client's address, and its request id when they are enabled, and selects the route.
 3. A `Content-Length` larger than the limit of the route is answered with 413, without receiving the body.
-4. The request is authenticated (see [[HttpAuth]]), so the body of a rejected one is never saved.
+4. The request is authenticated (see [[HttpAuth]]), so the body of a rejected one is never saved, except in a route that authenticates with the body: its files are saved, and removed when it is rejected.
 5. The body arrives. A client that sent `Expect: 100-continue` gets its `100 Continue` here.
 6. The query and the form values are decoded, and the before middlewares, the handler and the after middlewares run.
 7. The connection is closed: **each connection has one request**, and its response has `Connection: close`.
@@ -126,11 +130,14 @@ Both belong to cerver and live until the handler returns: copy what has to outli
 | No route has its path | By default a **200**, `{"msg": "HTTP Cerver!"}`, from the catch all handler. With `http_cerver_set_not_found_handler ()`, a 404 |
 | The path has a route, but not for the method | The same as above. With `http_cerver_set_method_not_allowed ()`, a 405 with `Allow` |
 | `HEAD` in a path with a `GET` | The `GET` handler runs, and the response is sent without its body |
-| `OPTIONS` without a handler | 204 with `Allow`, and the headers of [[CORS|HttpSecurity]] when they are enabled |
+| `OPTIONS` in a path with a route, without its own handler | 204 with `Allow`, and the headers of [[CORS|HttpSecurity]] when they are enabled |
 | It is not valid HTTP | 400 |
 | It exceeds a limit | 413, 414 or 431 (see [[HttpLimits]]) |
 | It does not arrive in time | 408 |
 | It fails its authentication | 401 |
+| It is a multipart, and the route does not accept it | 415 (see [[Uploads]]) |
+| Its path has a trailing slash, with the policy that redirects | 308 (see [[Routes]]) |
+| Its handler ended without a response | 500 |
 
 Most applications want the 404 and the 405, so the examples of this wiki enable them.
 
@@ -207,6 +214,8 @@ static void report_handler (
 
 }
 ```
+
+A handler that returns without a response is counted as unanswered, also in this case, see [[HttpAdmin]].
 
 In TCP, a client that closed its connection and one that only finished sending look the same, so by default both are gone. A server whose clients close their side and still wait for the response sets `http_cerver_set_half_close_is_gone ()` to `false` (see [[HttpLimits]]).
 
@@ -368,7 +377,7 @@ Returns `true` when nobody will read the response: the client reset its connecti
 HttpStage http_receive_get_stage (const HttpReceive *http_receive);
 ```
 
-Returns the stage of the request, from the table below: in a handler, `HTTP_STAGE_HANDLER`.
+Returns the stage of the request, from the table below: in a handler, `HTTP_STAGE_HANDLER` until the response starts.
 
 #### `http_receive_get_sock_fd ()`
 

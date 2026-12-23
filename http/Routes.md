@@ -115,6 +115,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -189,9 +193,9 @@ static void slug_register (HttpCerver *http_cerver) {
 
 ### Which route wins
 
-The order in which the routes are registered never changes the result. In each segment cerver tries the static text first, then the params with a validator, then the ones without it, and at last the wildcard. With `items/me`, `items/:id<objectid>`, `items/:name` and `items/*rest`, the path `/items/me` always goes to the first one.
+The order in which the routes are registered does not change the result, except for two params with different validators in the same place that accept the same text: do not register them together. In each segment cerver tries the static text first, then the params with a validator, then the ones without it, and at last the wildcard. With `items/me`, `items/:id<objectid>`, `items/:name` and `items/*rest`, the path `/items/me` always goes to the first one.
 
-An empty segment (`//`) does not match any route.
+An empty segment (`//`) does not match any route, except inside the rest that a wildcard takes.
 
 ### Trailing slashes
 
@@ -223,7 +227,7 @@ The middlewares are not replaced: they add up.
 
 A **before** middleware runs after the authentication and before the handler, and says if the request continues. The one that returns `HTTP_MIDDLEWARE_RESULT_STOP` has to send the response. An **after** middleware runs when the handler ended, and also when a before middleware stopped the request.
 
-The before ones run from the outside in: the ones of the cerver, of the outer group, of the inner group and of the endpoint, each in the order in which they were added. The after ones run in the opposite order. They only run in the requests that matched an endpoint: a 404, a 405 or a 401 does not have them.
+The before ones run from the outside in: the ones of the cerver, of the outer group, of the inner group and of the endpoint, each in the order in which they were added. The after ones run in the opposite order. They only run in the requests that matched an endpoint: the ones that cerver answers by itself, like a 404, a 401 or a 413, do not have them.
 
 ### Errors in the routes
 
@@ -864,7 +868,7 @@ Returns the validator of cerver with a name, or `NULL`.
 
 ### Names
 
-Each one returns a static string; a value out of its table has the string of the first one.
+Each one returns a static string; a value out of its table has the string of none.
 
 #### `http_route_modifier_to_string ()`
 

@@ -78,6 +78,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -109,9 +113,9 @@ $ head -c 100000 /dev/zero | curl -s -o /dev/null -w "%{http_code}" --data-binar
 | `http_cerver_set_max_headers ()` | 128 | 431 |
 | `http_cerver_set_max_custom_header_size ()`, each one that cerver does not know | 8192 bytes | 431 |
 
-In all of these **0 is no limit**, and not nothing. The cerver answers and closes the connection as soon as a request passes a limit, without receiving the rest.
+In all of these **0 is no limit**, and not nothing. But the first line of a request and its headers never have more than 80 KB together: the parser answers a 400, also with a bigger limit or with 0. The cerver answers as soon as a request passes a limit, and closes the connection without processing the rest.
 
-A body that is not multipart is **kept in memory** until its handler ends, so its limit times the threads is what the cerver can use: with 4 threads and the default, 2 GB. Set the one of your biggest normal request, and a bigger one only in the route that needs it, with `http_endpoint_set_max_body_size ()` (see [[Routes]]). The one of the route replaces the one of the cerver, also when it is bigger. The limits of an upload are in [[Uploads]].
+A body is **kept in memory** until its handler ends, and so are the values of a multipart: only its files go to the disk. So the limit times the threads is what the cerver can use: with 4 threads and the default, 2 GB. Set the one of your biggest normal request, and a bigger one only in the route that needs it, with `http_endpoint_set_max_body_size ()` (see [[Routes]]). The one of the route replaces the one of the cerver, also when it is bigger. The limits of an upload are in [[Uploads]].
 
 ### Which ones to lower first
 
@@ -165,7 +169,7 @@ Sets the largest body, in bytes. The default is 536870912. 0 has no limit.
 void http_cerver_set_max_url_size (HttpCerver *http_cerver, const size_t max_url_size);
 ```
 
-Sets the longest url, with its query, in bytes. The default is 8192. 0 has no limit.
+Sets the longest url, with its query, in bytes. The default is 8192. With 0 the parser still has its own.
 
 #### `http_cerver_set_max_header_size ()`
 
@@ -191,7 +195,7 @@ void http_cerver_set_max_custom_header_size (
 );
 ```
 
-Sets the longest value of a header that cerver does not know, with its repetitions together. The default is 8192. 0 has no limit.
+Sets the longest value of a header that cerver does not know, with its repetitions together: it has to be shorter than this. The default is 8192. 0 has no limit.
 
 #### `http_cerver_set_max_multipart_parts ()`
 

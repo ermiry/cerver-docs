@@ -119,6 +119,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -521,7 +525,7 @@ A client asks for a piece of a file with the `Range` header. `http_response_hand
 bool http_request_get_bytes_range (const HttpRequest *http_request, BytesRange *bytes_range);
 ```
 
-Reads the `Range` of the request. Returns `false`, without changing the range, when there is none, when its unit is not `bytes` or when it has no numbers. Compare `start` and `end` with the size of the file before using them: the client chooses them.
+Reads the `Range` of the request. Returns `false`, without changing the range, when there is none, when its unit is not `bytes` or when it has no numbers. The client chooses both: before using them, check that `start` is not after `end`, and compare the two with the size of the file. In a suffix, `end` is a number of bytes.
 
 #### `http_bytes_range_init ()`
 
@@ -709,7 +713,7 @@ Works like `key_value_pairs_print ()`.
 DoubleList *http_parse_query_into_pairs (const char *first, const char *last);
 ```
 
-Creates the pairs of a text like `a=1&b=2`, from its first character to the one after its last. Release the list with `dlist_delete ()`. `NULL` for a `NULL` argument or without memory.
+Creates the pairs of a text like `a=1&b=2`, from its first character to the one after its last. The keys and the values are not decoded. Release the list with `dlist_delete ()`. `NULL` for a `NULL` argument or without memory.
 
 #### `key_value_pair_create ()`
 

@@ -116,6 +116,10 @@ int main (void) {
 			retval = cerver_start (web_cerver) ? 1 : 0;
 		}
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (web_cerver);
 	}
 
@@ -210,7 +214,7 @@ A generated name is not cleaned and can have directories: do not build it with t
 
 ### The directory of the files
 
-`http_cerver_set_uploads_path ()` is where the files are saved. **It has to exist**: cerver does not create it, and a file that can not be saved is answered with a 500. Without a path nothing is saved, and the saved name of each file is empty.
+`http_cerver_set_uploads_path ()` is where the files are saved. **Create it before**: cerver only creates it when there is a dirname generator, and a file that can not be saved is answered with a 500. Without a path nothing is saved, and the saved name of each file is empty.
 
 Choose a directory that is not served as a [[static path|Static]] and where nothing is executed. The files have the mode 0644 by default, and the directories 0755.
 
@@ -221,10 +225,10 @@ With `http_cerver_set_default_uploads_dirname_generator ()` each request has its
 | The request | What happens to its files |
 |---|---|
 | It did not arrive complete, it exceeded a limit or the client left | cerver removes them |
-| Its handler ran, by default | **They stay.** The application moves them or removes them |
+| Its handler ran, or a middleware answered it, by default | **They stay.** The application moves them or removes them |
 | Its handler ran, with `http_cerver_set_uploads_delete_when_done ()` | cerver removes them when the request ends, except after `http_request_multi_part_keep_files ()` |
 
-With the default, a handler that rejects a request has to call `http_request_multi_part_discard_files ()`, or the disk fills with files that nobody uses. It is easier to enable the removal and move what you want to keep, like the first example.
+With the default, a handler or a middleware that rejects a request has to call `http_request_multi_part_discard_files ()`, or the disk fills with files that nobody uses. It is easier to enable the removal and move what you want to keep, like the first example.
 
 ### Reading the parts
 
@@ -266,7 +270,7 @@ They are called before `cerver_start ()` and ignore a `NULL` cerver.
 void http_cerver_set_uploads_path (HttpCerver *http_cerver, const char *uploads_path);
 ```
 
-Sets the directory where the files are saved. There is none by default. The path is copied. `NULL` keeps the current one.
+Sets the directory where the files are saved. There is none by default. The path is copied, up to 255 characters. `NULL` keeps the current one.
 
 #### `http_cerver_generate_uploads_path ()`
 
@@ -368,7 +372,7 @@ The generator of `http_cerver_set_default_uploads_dirname_generator ()`, to call
 
 ### The parts of a request
 
-They return `NULL`, or `false`, for a `NULL` request. What they return belongs to the request, except the two lists.
+They return `NULL`, or `false`, for a `NULL` request, except `http_request_multi_parts_iter_get_next ()`, that needs one. What they return belongs to the request, except the two lists.
 
 #### `http_request_multi_parts_get ()`
 
@@ -392,7 +396,7 @@ Returns the value of the first part with a name, `NULL` when there is none.
 const char *http_request_multi_parts_get_filename (const HttpRequest *http_request, const char *key);
 ```
 
-Returns the clean filename of the first part with a name, `NULL` when there is none.
+Returns the clean filename of the first part with a name, `NULL` when there is none. It is empty for a value.
 
 #### `http_request_multi_parts_get_saved_filename ()`
 
@@ -402,7 +406,7 @@ const char *http_request_multi_parts_get_saved_filename (
 );
 ```
 
-Returns the path of the saved file of the first part with a name, `NULL` when there is none.
+Returns the path of the saved file of the first part with a name, `NULL` when there is none. It is empty for a file that was not saved.
 
 #### `http_request_multi_parts_iter_start ()`
 
@@ -628,7 +632,7 @@ unsigned int http_multi_part_move_file_generate_destination (
 );
 ```
 
-Works like `http_multi_part_move_file ()` with a path from a `printf ()` format. A path longer than 511 characters is cut.
+Works like `http_multi_part_move_file ()` with a path from a `printf ()` format. A path longer than 510 characters is cut.
 
 #### `http_multi_part_get_moved_file ()`
 
@@ -654,7 +658,7 @@ Returns the part whose file is about to be saved.
 void http_multi_part_set_generated_filename (const MultiPart *multi_part, const char *format, ...);
 ```
 
-Sets the name of a file from a `printf ()` format, up to 511 characters.
+Sets the name of a file from a `printf ()` format, up to 510 characters.
 
 #### `http_multi_part_get_generated_filename ()`
 
