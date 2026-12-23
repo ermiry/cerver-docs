@@ -164,6 +164,8 @@ Decoding checks the signature. The claims are checked with a `jwt_valid_t`:
 
 `jwt_validate ()` returns 0, or all the ones that failed joined with `|`.
 
+A required claim is compared with the whole value. **An `aud` that is an array never matches a required text**, also when the array has it: `jwt_validate ()` returns `JWT_VALIDATION_GRANT_MISMATCH`. The routes of [[HttpAuth]] do accept that array. For such a token, read the claim with `jwt_get_grants_json ()` and look for your value.
+
 **Without `jwt_valid_set_now ()` the times are not checked, and a token without `exp` is not an error**: check that it has one, like the example. The cerver of [[HttpAuth]] does it with a setting.
 
 ### Grants and headers
