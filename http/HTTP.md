@@ -88,7 +88,7 @@ $ curl http://127.0.0.1:8080/hello
 2. **`cerver_set_handler_type ()`** is required, like in every TCP cerver. With any of the two types the requests are handled in the thpool, 4 threads by default (`cerver_set_thpool_n_threads ()`). **`cerver_set_reusable_address_flags ()`** lets the program start again right after it stops; without it the port can be busy for a while.
 3. **`http_cerver_get ()`** returns the `HttpCerver`, that the setters of HTTP take.
 4. **`http_cerver_group_create ()`** and **`http_group_get ()`** register the route (see [[Routes]]).
-5. **`cerver_start ()`** blocks until `cerver_shutdown ()`, and returns 0. An error in the routes, or a key that can not be loaded, makes it return 1 without serving anything.
+5. **`cerver_start ()`** blocks until `cerver_shutdown ()`, and returns 0. `cerver_shutdown ()` can be called from a signal handler, and `cerver_teardown ()` can not (see [[Lifecycle]]). An error in the routes, or a key that can not be loaded, makes it return 1 without serving anything.
 6. **`cerver_teardown ()`** waits for the requests in progress and releases the cerver with its `HttpCerver`, also when it did not start.
 
 ## Concepts

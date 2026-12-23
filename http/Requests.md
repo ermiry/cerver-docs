@@ -32,7 +32,7 @@ static void search_handler (
 
 	const String *text = http_request_query_params_get_value (request, "q");
 
-	if (text) {
+	if (text && text->len) {
 		(void) http_response_json_key_value_send (
 			http_receive, HTTP_STATUS_OK, "q", text->str
 		);
@@ -46,22 +46,22 @@ static void search_handler (
 
 }
 
-// POST /login, with a x-www-form-urlencoded body
-static void login_handler (
+// POST /subscribe, with a x-www-form-urlencoded body
+static void subscribe_handler (
 	const HttpReceive *http_receive, const HttpRequest *request
 ) {
 
-	const String *username = http_request_body_get_value (request, "username");
+	const String *email = http_request_body_get_value (request, "email");
 
-	if (username) {
+	if (email && email->len) {
 		(void) http_response_json_key_value_send (
-			http_receive, HTTP_STATUS_OK, "username", username->str
+			http_receive, HTTP_STATUS_OK, "email", email->str
 		);
 	}
 
 	else {
 		(void) http_response_json_error_send (
-			http_receive, HTTP_STATUS_BAD_REQUEST, "The username is missing"
+			http_receive, HTTP_STATUS_BAD_REQUEST, "The email is missing"
 		);
 	}
 
@@ -111,7 +111,7 @@ int main (void) {
 
 		HttpGroup *root = http_cerver_group_create (http_cerver, "/");
 		(void) http_group_get (root, "search", search_handler);
-		(void) http_group_post (root, "login", login_handler);
+		(void) http_group_post (root, "subscribe", subscribe_handler);
 		(void) http_group_post (root, "notes", notes_handler);
 
 		// only this machine can connect
@@ -134,9 +134,9 @@ $ curl "http://127.0.0.1:8080/search?q=hello+world"
 {"q": "hello world"}
 $ curl http://127.0.0.1:8080/search
 {"error": "The q param is missing"}
-$ curl -d "username=erick" http://127.0.0.1:8080/login
-{"username": "erick"}
-$ curl -H "Content-Type: text/plain" -H "x-author: erick" -d "a note" http://127.0.0.1:8080/notes
+$ curl -d "email=me@example.com" http://127.0.0.1:8080/subscribe
+{"email": "me@example.com"}
+$ curl -H "Content-Type: text/plain" -H "x-author: me" -d "a note" http://127.0.0.1:8080/notes
 {"length": 6}
 ```
 
@@ -159,7 +159,7 @@ For `POST /api/items/18?notify=1`, matched by `api/items/:id`:
 | `1` | `http_request_query_params_get_value (request, "notify")` | Yes, and a `+` is a space |
 | `18` | `http_request_get_param (request, "id")` | Yes, and a `+` is kept |
 
-A piece of the query without a `=`, like the `a` of `?a&b=1`, is not a param: `http_request_get_query ()` still has it. With a repeated key, the value is the one of the first pair.
+A piece of the query without a `=`, like the `a` of `?a&b=1`, is not a param: `http_request_get_query ()` still has it. The value of `q=` is an empty text, so check its `len` too. A decoded value can have any byte: a `%00` is a `\0`, and then `str` read as a string ends before `len`. With a repeated key, the value is the one of the first pair.
 
 ### Headers
 
