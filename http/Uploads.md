@@ -189,6 +189,8 @@ Never use the original name in a path, and escape it before showing it in a page
 
 cerver saves the file with its clean name, or with the one of the filename generator. `http_cerver_set_default_uploads_filename_generator ()` gives a different name to each file. A file that exists is never overwritten: cerver adds a number to the name of the new one, up to 64, and a request that finds all of them taken gets a 500.
 
+The name of the saved file, without its directories, has up to **251 bytes**, or 254 with that number: a longer one is cut, and keeps its extension when it is short. So save in your database the path of `http_multi_part_get_saved_filename ()`, that has up to 1023 bytes, and not a name that you build again from the original.
+
 To give your own name, set a generator:
 
 <!-- check: top -->
