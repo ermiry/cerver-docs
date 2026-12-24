@@ -203,6 +203,18 @@ A response can be created once, when the program starts, and be sent by many han
 
 `http_response_send_file ()` sends the file with its `Content-Type`, that comes from its extension, its `Content-Length`, its `ETag` and its `Last-Modified`. With a status 200, a client that already has that version gets a 304 without a body.
 
+When the file can not be opened nothing is sent, and the handler sends its own response:
+
+<!-- check: body -->
+``` c
+if (
+	http_response_send_file (http_receive, HTTP_STATUS_OK, "./report.pdf")
+	&& !http_receive->responded
+) {
+	(void) http_response_send (not_found_error, http_receive);
+}
+```
+
 The path is opened as it is. **Never use a path that comes from the client**: with `../` it can leave the directory and send any file that the process can read. Choose the file from a value that you check, or serve a directory with [[Static]].
 
 ### Entity tags and compression
@@ -378,7 +390,7 @@ u8 http_response_send_file (
 );
 ```
 
-Sends a file, see [Files](#files). Returns 0, or 1 when the file can not be read or could not be sent complete. In the second case the response already started: to answer with a 404, check before that the file can be read.
+Sends a file, see [Files](#files). Returns 0, or 1 when the file does not exist, is not a regular file, can not be opened or could not be sent complete. Only when `http_receive->responded` is `false` nothing was sent, and the handler can answer with a 404.
 
 #### `http_response_send_file_generate ()`
 
@@ -398,7 +410,7 @@ Works like `http_response_send_file ()` with a path from a `printf ()` format. A
 u8 http_response_handle_video (const HttpReceive *http_receive, const char *filename);
 ```
 
-Sends a video as the `Range` of the request says: a piece with 206, the whole video with 200 when there is no range or it is not valid, and a 416 when the range starts after its end. A range without an end sends at most the size of `http_cerver_set_video_chunk_size ()`, and the player asks for the next one. Returns 1 when the video does not exist, and then nothing was sent, or when it could not be sent complete.
+Sends a video as the `Range` of the request says: a piece with 206, the whole video with 200 when there is no range or it is not valid, and a 416 when the range starts after its end. A range without an end sends at most the size of `http_cerver_set_video_chunk_size ()`, and the player asks for the next one. A `HEAD` gets the header of the whole video, without its `Range`. Returns 1 in the same cases as `http_response_send_file ()`.
 
 #### `http_response_handle_video_generate ()`
 

@@ -181,7 +181,7 @@ The counters start at 0 each time that the cerver starts.
 
 ### From a browser
 
-A page of another origin reads these routes with `http_cerver_enable_admin_cors_headers ()`. The origin is the one of `http_cerver_admin_set_origin ()`, or the one of the request when it is in the whitelist of [[HttpSecurity]]. With authentication they also have `Access-Control-Allow-Credentials: true`. With authentication, the preflight of the browser needs it too, and a browser never sends credentials in a preflight. So read the protected routes from a server, and not from a page of another origin.
+A page of another origin reads these routes with `http_cerver_enable_admin_cors_headers ()`. The origin is the one of `http_cerver_admin_set_origin ()`, or the one of the request when it is in the whitelist of [[HttpSecurity]]. With authentication they also have `Access-Control-Allow-Credentials: true`. The preflight of an allowed origin is answered without it, only with the headers of CORS; every other request needs it. Even so, prefer to read the protected routes from a server: a page needs the credentials in the browser.
 
 ### The stats of one route
 

@@ -160,7 +160,7 @@ Without the modifier, a multipart request gets a **415**: its handler does not r
 
 The authentication of the route goes before the 415, except in a route that authenticates with the body: there the 415 goes first.
 
-With the modifier, a multipart request without its boundary gets a 400, and one with an empty body arrives at the handler without parts. The route still accepts any other type of body.
+With the modifier, a multipart request without its boundary, or whose body does not end with its last boundary, gets a 400: the handler never gets a file that was cut. One that only has the last boundary, without any part, gets it too, and one with an empty body arrives at the handler without parts. The route still accepts any other type of body.
 
 ### The limits
 
@@ -228,7 +228,7 @@ With `http_cerver_set_default_uploads_dirname_generator ()` each request has its
 |---|---|
 | It did not arrive complete, it exceeded a limit or the client left | cerver removes them |
 | Its handler ran, or a middleware answered it, by default | **They stay.** The application moves them or removes them |
-| Its handler ran, with `http_cerver_set_uploads_delete_when_done ()` | cerver removes them when the request ends, except after `http_request_multi_part_keep_files ()` |
+| Its handler ran, with `http_cerver_set_uploads_delete_when_done ()` | cerver removes them when the request ends, except the ones that were moved. After `http_request_multi_part_keep_files ()` all of them stay |
 
 With the default, a handler or a middleware that rejects a request has to call `http_request_multi_part_discard_files ()`, or the disk fills with files that nobody uses. It is easier to enable the removal and move what you want to keep, like the first example.
 
@@ -453,7 +453,7 @@ Releases one of those lists. The names belong to the parts.
 #### `http_request_get_n_files ()`
 
 ``` c
-u8 http_request_get_n_files (const HttpRequest *http_request);
+unsigned int http_request_get_n_files (const HttpRequest *http_request);
 ```
 
 Returns how many parts are files. The request must not be `NULL`.
@@ -461,7 +461,7 @@ Returns how many parts are files. The request must not be `NULL`.
 #### `http_request_get_n_values ()`
 
 ``` c
-u8 http_request_get_n_values (const HttpRequest *http_request);
+unsigned int http_request_get_n_values (const HttpRequest *http_request);
 ```
 
 Returns how many parts are values. The request must not be `NULL`.

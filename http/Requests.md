@@ -173,7 +173,7 @@ A header that is repeated is joined in one value, separated by a comma. `Host`, 
 
 ### The body
 
-What the handler reads depends on the `Content-Type`:
+What the handler reads depends on the `Content-Type`, compared without case and without its parameters, like `; charset=utf-8`:
 
 | `Content-Type` | The body |
 |---|---|
@@ -378,7 +378,7 @@ Returns the `Content-Type` as it arrived, `NULL` without one.
 ContentType http_request_get_content_type (const HttpRequest *http_request);
 ```
 
-Returns the `ContentType` whose mime is exactly the `Content-Type` of the request. `HTTP_CONTENT_TYPE_NONE` without a `Content-Type`, with an unknown one, or with one that has parameters, like `; charset=utf-8`.
+Returns the `ContentType` of the request, compared without case and without its parameters. `HTTP_CONTENT_TYPE_NONE` without a `Content-Type` or with an unknown one.
 
 #### `http_request_content_type_is_json ()`
 
@@ -386,7 +386,7 @@ Returns the `ContentType` whose mime is exactly the `Content-Type` of the reques
 bool http_request_content_type_is_json (const HttpRequest *http_request);
 ```
 
-Returns `true` when the `Content-Type` is `application/json`, compared without case, and `false` without one. A value with parameters, like `application/json; charset=utf-8`, is not json for it.
+Returns `true` when the `Content-Type` is `application/json`, compared without case and without its parameters, and `false` without one.
 
 #### `http_header_string ()`
 
@@ -611,7 +611,7 @@ Returns its description.
 ContentType http_content_type_with_mime (const char *mime_string);
 ```
 
-Returns the content type of a mime, compared exactly. `HTTP_CONTENT_TYPE_NONE` for one that is not in the table.
+Returns the content type of a mime, compared without case and without its parameters. `HTTP_CONTENT_TYPE_NONE` for one that is not in the table.
 
 #### `http_content_type_with_extension ()`
 
@@ -643,7 +643,7 @@ Returns the content type of a file from its extension. It does not read the file
 bool http_content_type_is_json (const char *description);
 ```
 
-Returns `true` when a text is `application/json`, compared without case. A value with parameters is not json for it.
+Returns `true` when a text is `application/json`, compared without case and without its parameters.
 
 ### Urls
 

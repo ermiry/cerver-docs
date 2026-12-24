@@ -10,7 +10,6 @@ An API and the files of its site:
 
 ``` c
 #include <signal.h>
-#include <unistd.h>
 
 #include <cerver/http/http.h>
 
@@ -33,15 +32,14 @@ static void home_handler (
 
 	(void) request;
 
-	// once the file starts to be sent, there is no other response
-	if (access (PUBLIC_PATH "/index.html", R_OK)) {
-		(void) http_response_send (not_found_error, http_receive);
-		return;
-	}
-
-	(void) http_response_send_file (
+	const u8 failed = http_response_send_file (
 		http_receive, HTTP_STATUS_OK, PUBLIC_PATH "/index.html"
 	);
+
+	// once the file starts to be sent, there is no other response
+	if (failed && !http_receive->responded) {
+		(void) http_response_send (not_found_error, http_receive);
+	}
 
 }
 
@@ -122,7 +120,7 @@ A request gets a file when all of this is true:
 
 The url is used **without decoding it**: a file with a space or an accent in its name is not found. A directory is never listed, and it has no index page: add a route for `/`, like the example.
 
-A request that does not find its file is answered like any other without a route: the catch all handler, or a 404 with `http_cerver_set_not_found_handler ()`, see [[HTTP]].
+A file that can not be opened is answered with a 500. A request that does not find its file is answered like any other without a route: the catch all handler, or a 404 with `http_cerver_set_not_found_handler ()`, see [[HTTP]].
 
 ### The response
 
