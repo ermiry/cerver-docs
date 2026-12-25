@@ -69,6 +69,10 @@ int main (void) {
 
 		(void) cerver_start (my_cerver);
 
+		// a second signal can not use a cerver that is being released
+		(void) signal (SIGINT, SIG_IGN);
+		(void) signal (SIGTERM, SIG_IGN);
+
 		(void) cerver_teardown (my_cerver);
 	}
 
@@ -79,7 +83,7 @@ int main (void) {
 }
 ```
 
-The signal handler only stops the cerver: it is released after `cerver_start ()` returns, outside of the signal handler.
+The signal handler only stops the cerver: it is released after `cerver_start ()` returns, outside of the signal handler. The signals are ignored before the teardown, because the handler still has the pointer to the cerver.
 
 ### Teardown
 
