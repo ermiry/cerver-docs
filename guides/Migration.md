@@ -166,6 +166,7 @@ The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, 
 
 ### In the code
 
+- **No function, macro or structure of the core was removed.** `Connection` has a new field, `delete_deferred`, that does not change its size nor where its other fields are.
 - **An application of the core keeps its includes.** `cerver/cerver.h` does not include HTTP: a web application adds `cerver/http/http.h`, or only the headers that it uses.
 - **`CERVER_TYPE_WEB` has an implementation:** `cerver_create ()` with that type creates an `HttpCerver`, and a web cerver does not talk the protocol of the packets. In the 1.9 it was a cerver without data of its own; an application that used it for its own packets changes to `CERVER_TYPE_CUSTOM`.
 - **The library exports the names of its JSON and HTTP modules,** like `json_*` and `http_*`. An application with its own functions of the same names, or that also links Jansson, can get the ones of the other library: rename them or keep them out of the dynamic symbols.
