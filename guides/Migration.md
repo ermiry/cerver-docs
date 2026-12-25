@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, and from 1.9.5 to 1.9.6. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, and from 1.9 to 2.0. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
@@ -82,7 +82,7 @@ The protocol does not change: a 1.9 talks with a 1.8.2. Every include and some s
 - **The setters free what they replace:** `cerver_set_app_handlers ()`, `cerver_set_custom_handler ()`, the ones of the admin and of the client, and `connection_set_received_data ()` delete the handler or the data that they replace when it is a different one; a program that deleted the old one deletes it twice.
 - **An upload without an uploads path is rejected:** the client gets a `CERVER_ERROR_SEND_FILE` and its connection is ended (see [[Files]]). A file whose receive fails is removed.
 - **The arguments of events and errors are shared** with the data of each trigger: an action that is replaced or unregistered while a trigger still runs keeps its arguments until that trigger deletes its data (see [[Events]]).
-- **`cerver_shutdown ()`** stops with a pipe (`Cerver::stop_pipe`), async-signal-safe without `CERVER_DEBUG` (see [[Lifecycle]]).
+- **`cerver_shutdown ()`** stops with a pipe (`Cerver::stop_pipe`), async-signal-safe without `CERVER_DEBUG`, and since 1.9.4 also with it (see [[Lifecycle]]).
 - `str_set ()` grows a string of `str_new ()`, and `str_split ()` of a string without the delimiter gives the whole string; `files_create_dir ()` of a directory that exists returns 0; `file_n_read ()` sets `n_read`; a BMP is found by its bytes; `job_queue_request ()` takes several threads at the same time.
 
 ### API
@@ -129,6 +129,67 @@ The wire does not change, a 1.9.6 talks with a 1.9.5, and nothing has to be enab
 - **A cerver with the port 0** logs the port that the kernel gave it; read it with `cerver_listener_get_port (cerver, CERVER_LISTENER_MAIN)`.
 - **`thpool_drain_until ()`** drains a thpool with a deadline of `CLOCK_MONOTONIC` (see [[Threadpool]]).
 - **`files_sanitize_filename ()` takes a linear time,** with the same results.
+
+## From 1.9.6 to 1.9.10
+
+The wire and the ABI do not change from the 1.9.7 to the 1.9.10, and nothing has to be enabled.
+
+### 1.9.7
+
+- **The next bytes of a received file have a deadline:** 4 times the receive timeout of its socket, or 20 seconds when the socket has none. It starts again with every byte that is received.
+- **A received file that fails with bytes still to come ends its connection,** in a cerver and in a client. A path that `file_receive_actual ()` can not open leaves the connection as it was, so its caller can try another one.
+- **A received file whose last bytes can not be written is an error,** and the file is removed.
+
+### 1.9.8
+
+- **The failed auth events have no connection when it was dropped:** `CERVER_EVENT_CLIENT_FAILED_AUTH` and `CERVER_EVENT_ADMIN_FAILED_AUTH` have a `NULL` `connection` after the last try of `max_auth_tries`, so an action checks it before it uses it.
+
+### 1.9.9
+
+- **A `CERVER_TYPE_CUSTOM` handles the requests for files only with a `FileCerver`,** set as its data with `cerver_set_cerver_data ()` and `file_cerver_delete ()`. With any other data, or without it, the request is answered with `CERVER_ERROR_GET_FILE`.
+- **An event with `drop_after_trigger` is unregistered before its action runs,** also the error events. The action runs once with any number of threads, and it can register another one for the same type.
+- **All the connections of a player are of its lobby,** also the ones that its client adds after it joined. The player leaves the lobby when any of them ends.
+- **The players of a lobby are released when `lobby_teardown ()` ends.** The end of the game type and `CERVER_EVENT_LOBBY_DESTROY` read them with `game_cerver_lock ()`.
+
+### 1.9.10
+
+- **A client that is ending does not get a player:** `lobby_join ()` returns 1 and `lobby_create ()` returns `NULL`. The action of `CERVER_EVENT_LOBBY_LEAVE` can still join a client that is not ending to another lobby.
+- **A client with a connection in a lobby does not create another one:** `lobby_create ()` returns `NULL`.
+- **`drop_client` of a `Client` is only set by the cerver,** when the client is ending.
+
+## From 1.9 to 2.0
+
+**The 1.9.10 is the last release of the 1.9.** That line does not get more releases or fixes, security fixes included: the next ones are only in the 2.0.
+
+The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, its functions and its protocol. It adds `include/cerver/http/`, `cerver_create_web ()` and `cerver_version_get ()`.
+
+### To install
+
+- **OpenSSL is required** to build cerver and to run a program that uses it: `libssl-dev` to build. zlib is optional (see [[Building]]).
+- **The library keeps its name, `libcerver.so`,** and installing the 2.0 replaces the 1.9 of the same prefix. Build the applications again against the new headers and update both together.
+
+### In the code
+
+- **No function, macro or structure of the core was removed.** `Connection` has three new fields, `received`, `delete_deferred` and `leaving`, that do not change its size nor where its other fields are.
+- **An application of the core keeps its includes.** `cerver/cerver.h` does not include HTTP: a web application adds `cerver/http/http.h`, or only the headers that it uses.
+- **`CERVER_TYPE_WEB` has an implementation:** `cerver_create ()` with that type creates an `HttpCerver`, and a web cerver does not talk the protocol of the packets. In the 1.9 it was a cerver without data of its own; an application that used it for its own packets changes to `CERVER_TYPE_CUSTOM`.
+- **The library exports the names of its JSON and HTTP modules,** like `json_*` and `http_*`. An application with its own functions of the same names, or that also links Jansson, can get the ones of the other library: rename them or keep them out of the dynamic symbols.
+
+### When connections and lobbies end
+
+- **In a cerver, the thread that receives from a connection is the one that closes it.** Out of the handler of its packet or request, `connection_end ()` asks for its end and does not wait. One that was taken out of its client is closed at once.
+- **`client_drop ()` and `client_connection_drop ()` can return before the client or the connection is deleted.** The `delete_data` of its data can run later and in another thread, so do not release what it uses after the call.
+- **A client that asks to disconnect triggers `CERVER_EVENT_CLIENT_DISCONNECTED` once,** and it is deleted with its last connection.
+- **The actions of `CERVER_EVENT_CLIENT_SUCCESS_AUTH`, `CERVER_EVENT_CLIENT_CONNECTED` and `CERVER_EVENT_CLIENT_NEW_CONNECTION` can end their connection, or take it out of its client.** A client without more connections is deleted when they return, so do not use it after them.
+- **A connection that you take out of its client is yours,** with `client_connection_unregister ()` or `client_connection_remove ()`: delete it with `connection_delete ()`. They return 1 for one that a thread of the cerver already receives from, like in the handler of its packet, and it stays in its client: end that one with `client_connection_drop ()`.
+- **`lobby_teardown ()` waits for the threads of the lobby, but not when it is called with the lock of the game cerver,** like in the actions of a game type. Then it can return 0 before the lobby ended: do not release what the end of the game type and `CERVER_EVENT_LOBBY_DESTROY` use when it returns.
+- **`cerver_teardown ()` returns 1 without a teardown in a thread of the lobbies of a game cerver, or with its lock.** The cerver is still valid: another thread has to tear it down. It waits for the lobbies without a timeout.
+- **Only `lobby_new ()` and `lobby_create ()` create a `Lobby`:** the library keeps data next to it, so do not allocate nor embed one.
+- **The packets sent right after an authentication are handled in order.** A connection that has not authenticated does not resync.
+
+### On the wire
+
+- The packets of the cerver protocol do not change: a client of the 1.9.10 talks with a cerver of the 2.0, and the other way around.
 
 ## See also
 

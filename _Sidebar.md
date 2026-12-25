@@ -32,7 +32,7 @@
 - [[TCP]]
 - [[UDP]]
 
-### HTTP (beta)
+### HTTP
 - [[HTTP]]
 - [[Routes]]
 - [[Requests]]

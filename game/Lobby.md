@@ -47,7 +47,7 @@ Lobby *lobby_create (
 
 Creates a lobby with a new player of the client as its owner, and registers it. With `use_default_handler` its handler is the lobby poll, otherwise `custom_handler`. `max_players` 0 takes `LOBBY_DEFAULT_MAX_PLAYERS` (4).
 
-- **Returns** the lobby, or `NULL` on error.
+- **Returns** the lobby, or `NULL` on error, also for a client that is in a lobby or that is ending.
 
 #### `lobby_join ()`
 
@@ -57,7 +57,7 @@ u8 lobby_join (Cerver *cerver, Client *client, Lobby *lobby);
 
 Adds a new player of the client to the lobby.
 
-- **Returns** 0 on success, 1 on error: a full lobby, one in game, one that ended, or a client that is already in it.
+- **Returns** 0 on success, 1 on error: a full lobby, one in game, one that ended, or a client that is already in it or that is ending.
 
 #### `lobby_leave ()`
 
@@ -86,6 +86,8 @@ int lobby_teardown (GameCerver *game_cerver, Lobby *lobby);
 ```
 
 Stops the threads of the lobby, gives the connections of its players back to the cerver, releases its game data and the reference of the game cerver. The lobby is released with its last reference.
+
+It waits for the threads of the lobby, but not when it is called with the lock of the game cerver, like in the actions of a game type. Then it can return 0 before the lobby ended: do not release what the end of the game type and `CERVER_EVENT_LOBBY_DESTROY` use when it returns.
 
 - **Returns** 0 on success, 1 on error.
 

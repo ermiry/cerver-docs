@@ -164,9 +164,9 @@ int client_connection_register (Client *client, Connection *connection);
 int client_connection_unregister (Client *client, Connection *connection);
 ```
 
-Add an existing connection to the client, or take it out without deleting it.
+Add an existing connection to the client, or take it out without deleting it. The connection that is taken out is yours: delete it with `connection_delete ()`.
 
-- **Return** 0 on success, 1 on error.
+- **Return** 0 on success, 1 on error, also for a connection that is already ending. They do not take out one that a thread of the cerver already receives from, like in the handler of its packet: it stays in its client, and [`client_connection_drop ()`](#client_connection_drop-) ends it.
 
 #### `client_connection_add ()`, `client_connection_remove ()`
 
@@ -175,9 +175,9 @@ u8 client_connection_add (Client *client, Connection *connection);
 u8 client_connection_remove (Client *client, Connection *connection);
 ```
 
-Add a connection to the list of the client, or remove it, without touching any other structure.
+Add a connection to the list of the client, or remove it, without touching any other structure. The connection that is removed is yours: delete it with `connection_delete ()`.
 
-- **Return** 0 on success, 1 on error.
+- **Return** 0 on success, 1 on error, also for a connection that is already ending. They do not take out one that a thread of the cerver already receives from, like in the handler of its packet: it stays in its client, and [`client_connection_drop ()`](#client_connection_drop-) ends it.
 
 #### `client_connect ()`, `client_connect_to_cerver ()`, `client_connect_async ()`, `client_connect_to_cerver_async ()`
 
@@ -341,7 +341,7 @@ Returns the client of a cerver with a connection of the socket, or `NULL`.
 void client_drop (Cerver *cerver, Client *client);
 ```
 
-Unregisters a client from a cerver and deletes it with its connections.
+Drops a client from a cerver. While the cerver receives from its connections they are asked to end, and the last of their threads deletes the client, after the call. Do not use the client after it.
 
 #### `client_connection_drop ()`
 
@@ -349,9 +349,9 @@ Unregisters a client from a cerver and deletes it with its connections.
 u8 client_connection_drop (Cerver *cerver, Client *client, Connection *connection);
 ```
 
-Closes a connection of a client of a cerver, removes it from the client and deletes it.
+Closes a connection of a client of a cerver, removes it from the client and deletes it. While the cerver receives from it, it is asked to end, and its thread removes it after the call.
 
-- **Returns** 0 on success, 1 on error.
+- **Returns** 0 on success, also when the connection was asked to end, 1 on error.
 
 #### `client_remove_connection_with_sock_fd ()`
 

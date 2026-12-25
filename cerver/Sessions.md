@@ -13,7 +13,7 @@ A session lets a client have several connections with the same cerver, like the 
 3. A new connection sets the token with `connection_set_auth_token ()`, so it authenticates with it (`AUTH_PACKET_TYPE_CLIENT_TOKEN`) instead of the credentials.
 4. The cerver finds the client of the token (`client_get_with_session_id ()`), adds the connection to it and triggers `CERVER_EVENT_CLIENT_NEW_CONNECTION`. An unknown token is a failed authentication (`CERVER_AUTH_ERROR_INVALID_SESSION`).
 
-A client of the cerver stays while it has connections: `CERVER_EVENT_CLIENT_CLOSE_CONNECTION` for each one that closes, and `CERVER_EVENT_CLIENT_DISCONNECTED` when the last one does.
+A client of the cerver stays while it has connections: `CERVER_EVENT_CLIENT_CLOSE_CONNECTION` for each one that closes, and `CERVER_EVENT_CLIENT_DROPPED` when the last one does. `CERVER_EVENT_CLIENT_DISCONNECTED` is for a client that asks to disconnect.
 
 ### The session id generator
 

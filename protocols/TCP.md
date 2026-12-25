@@ -64,7 +64,7 @@ Every send of a packet or a file locks the **write mutex** of the socket of the 
 
 ## Ending a connection
 
-- **The client closes:** the next `recv ()` returns 0, and the connection is removed, with `CERVER_EVENT_CLIENT_CLOSE_CONNECTION` (and `CERVER_EVENT_CLIENT_DISCONNECTED` for the last connection of a client).
+- **The client closes:** the next `recv ()` returns 0, and the connection is removed, with `CERVER_EVENT_CLIENT_CLOSE_CONNECTION` (and `CERVER_EVENT_CLIENT_DROPPED` for the last connection of a client).
 - **The cerver closes it:** a bad packet limit, an inactive client, a drop from a handler (`connection_drop_request ()`): the socket is shut down first, so the receive thread wakes up and removes the connection; it is never closed with its write mutex taken.
 - **A send times out:** the socket is shut down, and the receive thread removes the connection.
 - **The cerver ends:** the teardown sends `CERVER_PACKET_TYPE_TEARDOWN` to every client, then shuts their sockets down and drains the work in progress (see [[Lifecycle]]).

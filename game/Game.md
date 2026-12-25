@@ -32,7 +32,7 @@ The `PACKET_TYPE_APP` packets of its players go to the **packet handler of the l
 
 ### Teardown
 
-`cerver_teardown ()` tears down every lobby before it ends the connections of the cerver: it stops their threads, gives the connections of their players back, and waits for the threads of the lobbies. `game_set_final_action ()` runs before it, like to tell every player.
+`cerver_teardown ()` tears down every lobby before it ends the connections of the cerver: it stops their threads, gives the connections of their players back, and waits for the threads of the lobbies, without a timeout. In a thread of its lobbies, or with the lock of the game cerver, it returns 1 and nothing changes. `game_set_final_action ()` runs before it, like to tell every player.
 
 ## Usage
 
