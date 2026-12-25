@@ -140,7 +140,7 @@ u8 cerver_teardown (Cerver *cerver);
 
 Stops the cerver if it is running, drains its connections with the drain policy and timeout, stops its handlers and threads and releases it. It also releases a cerver that never started or that failed to start. If some connections did not finish after the drain and its grace, the memory that they use is not released, to avoid a use after free. Never call it from a handler or an event of the same cerver.
 
-- **Returns** 0 on success, 1 for a `NULL` cerver.
+- **Returns** 0 on success, 1 for a `NULL` cerver, or in a thread of the lobbies of a game cerver or with its lock: the cerver is still valid, and another thread has to tear it down.
 
 ### Info
 
