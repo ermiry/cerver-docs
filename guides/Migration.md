@@ -132,7 +132,7 @@ The wire does not change, a 1.9.6 talks with a 1.9.5, and nothing has to be enab
 
 ## From 1.9.6 to 1.9.9
 
-The wire and the ABI of the 1.9.7 and the 1.9.8 do not change, and nothing has to be enabled.
+The wire and the ABI of the 1.9.7, the 1.9.8 and the 1.9.9 do not change, and nothing has to be enabled.
 
 ### 1.9.7
 
@@ -144,7 +144,12 @@ The wire and the ABI of the 1.9.7 and the 1.9.8 do not change, and nothing has t
 
 - **The failed auth events have no connection when it was dropped:** `CERVER_EVENT_CLIENT_FAILED_AUTH` and `CERVER_EVENT_ADMIN_FAILED_AUTH` have a `NULL` `connection` after the last try of `max_auth_tries`, so an action checks it before it uses it.
 
-<!-- PENDING: ### 1.9.9, from its entry in incompatibilities.md -->
+### 1.9.9
+
+- **A `CERVER_TYPE_CUSTOM` handles the requests for files only with a `FileCerver`,** set as its data with `cerver_set_cerver_data ()` and `file_cerver_delete ()`. With any other data, or without it, the request is answered with `CERVER_ERROR_GET_FILE`.
+- **An event with `drop_after_trigger` is unregistered before its action runs,** also the error events. The action runs once with any number of threads, and it can register another one for the same type.
+- **All the connections of a player are of its lobby,** also the ones that its client adds after it joined. The player leaves the lobby when any of them ends.
+- **The players of a lobby are released when `lobby_teardown ()` ends.** The end of the game type and `CERVER_EVENT_LOBBY_DESTROY` read them with `game_cerver_lock ()`.
 
 ## From 1.9 to 2.0
 
