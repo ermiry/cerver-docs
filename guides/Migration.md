@@ -155,9 +155,7 @@ The wire and the ABI of the 1.9.7, the 1.9.8 and the 1.9.9 do not change, and no
 
 **The 1.9.9 is the last release of the 1.9.** That line does not get more releases or fixes, security fixes included: the next ones are only in the 2.0.
 
-The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, its functions and its protocol; what it adds is in `include/cerver/http/`.
-
-<!-- PENDING: verify each point below with the 2.0b-88 before publishing -->
+The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, its functions and its protocol. It adds `include/cerver/http/`, `cerver_create_web ()` and `cerver_version_get ()`.
 
 ### To install
 
@@ -166,10 +164,23 @@ The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, 
 
 ### In the code
 
-- **No function, macro or structure of the core was removed.** `Connection` has a new field, `delete_deferred`, that does not change its size nor where its other fields are.
+- **No function, macro or structure of the core was removed.** `Connection` has three new fields, `received`, `delete_deferred` and `leaving`, that do not change its size nor where its other fields are.
 - **An application of the core keeps its includes.** `cerver/cerver.h` does not include HTTP: a web application adds `cerver/http/http.h`, or only the headers that it uses.
 - **`CERVER_TYPE_WEB` has an implementation:** `cerver_create ()` with that type creates an `HttpCerver`, and a web cerver does not talk the protocol of the packets. In the 1.9 it was a cerver without data of its own; an application that used it for its own packets changes to `CERVER_TYPE_CUSTOM`.
 - **The library exports the names of its JSON and HTTP modules,** like `json_*` and `http_*`. An application with its own functions of the same names, or that also links Jansson, can get the ones of the other library: rename them or keep them out of the dynamic symbols.
+
+### When connections and lobbies end
+
+- **In a cerver, the thread that receives from a connection is the one that closes it.** Out of the handler of its packet or request, `connection_end ()` asks for its end and does not wait. One that was taken out of its client is closed at once.
+- **`client_drop ()` and `client_connection_drop ()` can return before the client or the connection is deleted.** The `delete_data` of its data can run later and in another thread, so do not release what it uses after the call.
+- **A client that asks to disconnect triggers `CERVER_EVENT_CLIENT_DISCONNECTED` once,** and it is deleted with its last connection. Its `drop_client` is only set by the cerver.
+- **The actions of `CERVER_EVENT_CLIENT_SUCCESS_AUTH`, `CERVER_EVENT_CLIENT_CONNECTED` and `CERVER_EVENT_CLIENT_NEW_CONNECTION` can end their connection, or take it out of its client.** A client without more connections is deleted when they return, so do not use it after them.
+- **A connection that you take out of its client is yours,** with `client_connection_unregister ()` or `client_connection_remove ()`: delete it with `connection_delete ()`.
+- **`lobby_teardown ()` waits for the threads of the lobby, but not when it is called with the lock of the game cerver,** like in the actions of a game type. Then it can return 0 before the lobby ended: do not release what the end of the game type and `CERVER_EVENT_LOBBY_DESTROY` use when it returns.
+- **`cerver_teardown ()` returns 1 without a teardown in a thread of the lobbies of a game cerver, or with its lock.** The cerver is still valid: another thread has to tear it down. It waits for the lobbies without a timeout.
+- **Only `lobby_new ()` and `lobby_create ()` create a `Lobby`:** the library keeps data next to it, so do not allocate nor embed one.
+- **A client that is ending does not get a player, and one that is in a lobby does not create another one:** `lobby_create ()` returns `NULL`, and `lobby_join ()` returns 1 for the first one.
+- **The packets sent right after an authentication are handled in order.** A connection that has not authenticated does not resync.
 
 ### On the wire
 
