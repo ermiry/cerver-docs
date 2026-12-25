@@ -1,7 +1,5 @@
 # HTTP
 
-**The HTTP server is a beta.** This page and the other ones of HTTP describe the `http` branch and its `2.0b-N` versions; the releases of `master` do not have it. It also needs OpenSSL (`libssl` and `libcrypto`).
-
 `#include <cerver/http/http.h>`, that includes the core of cerver and every header of HTTP. This page describes `cerver/http/core/http.h`, `core/handler.h` and most of `core/settings.h`.
 
 A **web cerver** is a cerver of type `CERVER_TYPE_WEB`: it speaks HTTP/1.1, finds the route of each request, and runs your handler in one of its threads. Everything that belongs to HTTP, its routes, limits, authentication and stats, is in its `HttpCerver`; the rest, like the threads or the address, is configured like in any other [[Cerver]].
@@ -465,4 +463,4 @@ Returns the name of how a request ended, an `HttpReceiveStatus`, like `"Complete
 - [[Requests]] and [[Responses]]: what a handler reads and what it sends
 - [[HttpLimits]]: the limits and the timeouts of a request
 - [[Lifecycle]]: how a cerver starts, stops and is released
-- [`examples/web`](https://github.com/ermiry/cerver/tree/http/examples/web): the web examples, in the `http` branch
+- [[Examples]]: `web/web` and the other web examples

@@ -1,8 +1,8 @@
 # Cerver Documentation
 
-Ermiry's Cerver Framework official documentation, for **cerver 1.9**, the core line (1.x), up to the release 1.9.6.
+Ermiry's Cerver Framework official documentation, for **cerver 2.0**: the core and its HTTP server.
 
-Cerver is a framework to build fast and reliable servers in C, also usable from C++. It is a single shared library, `libcerver.so`, that only depends on pthreads, with what a server needs out of the box: TCP and UDP sockets in IPv4 and IPv6, the packets of its own protocol, handlers and threads, authentication and sessions, admins, a load balancer, file transfers, game lobbies, and the collections and utilities that all of them are built with.
+Cerver is a framework to build fast and reliable servers in C, also usable from C++. It is a single shared library, `libcerver.so`, that depends on pthreads and OpenSSL, with what a server needs out of the box: TCP and UDP sockets in IPv4 and IPv6, the packets of its own protocol, handlers and threads, authentication and sessions, admins, a load balancer, file transfers, game lobbies, an HTTP server with routes, JWT authentication, uploads and JSON, and the collections and utilities that all of them are built with.
 
 ## Start here
 
@@ -19,6 +19,7 @@ Cerver is a framework to build fast and reliable servers in C, also usable from 
 | Area | Pages |
 |---|---|
 | Cerver | [[Cerver]], [[Handlers]], [[Events]], [[Errors]], [[Auth]], [[Sessions]], [[Admin]], [[Balancer]], [[Files]] |
+| HTTP | [[HTTP]], [[Routes]], [[Requests]], [[Responses]], [[Uploads]], [[Static]], [[JSON]], [[HttpAuth]], [[JWT]], [[HttpSecurity]], [[HttpLimits]], [[HttpAdmin]] |
 | Clients | [[Clients]], [[Connections]] |
 | Network | [[Packets]], [[Serializer]], [[Receive]], [[Network]], [[Sockets]], and the wire format in [[Protocol]] |
 | Game | [[Game]], [[Lobby]], [[Players]], [[Gametypes]], [[Scores]] |
@@ -35,15 +36,16 @@ Cerver is a framework to build fast and reliable servers in C, also usable from 
 | [[Examples]] | The examples of the repository and what each one shows |
 | [[Testing]] | The unit, integration and fuzz tests, and the sanitizers |
 | [[Performance]] | Allocations, recycling, caches, buffer sizes and the limits of each handler type |
-| [[Migration]] | The changes from cerver 1.7 to 1.8, 1.8.1, 1.8.2, 1.9, 1.9.5 and 1.9.6 |
+| [[Migration]] | The changes from cerver 1.7 to 1.8, 1.8.1, 1.8.2, 1.9, 1.9.5, 1.9.6, 1.9.10 and 2.0 |
 | [[Troubleshooting]] | Common problems and how to solve them |
 
 ## Versions
 
 | Line | Branch | What it is |
 |---|---|---|
-| **1.x** | `master` (releases), `core` (development), `beta` | The core of cerver, documented in this wiki |
-| **2.0** | `http` (development), `http-beta` | The core plus an HTTP server, in beta: its pages start in [[HTTP]] |
+| **2.0** | `master` (releases), `http` (development), `http-beta` | The core plus an HTTP server, documented in this wiki |
 | **2.1** | `nightly` (development), `nightly-beta` | Experimental: an event loop, real keep alive and WebSocket |
+| **3.0** | `labs` (development), `labs-beta` | Experimental: cerver with its own code only, and an I/O over io_uring as its goal |
+| **1.x** | `core` | The core without HTTP. The 1.9.10 is its last release, also for security fixes |
 
 Every header of the core is in `include/cerver/` and every page names the headers of the functions that it describes, like `#include <cerver/cerver.h>`. The functions marked `CERVER_PRIVATE` in the headers are internal and are not part of this reference.
