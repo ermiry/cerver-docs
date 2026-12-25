@@ -166,7 +166,7 @@ int client_connection_unregister (Client *client, Connection *connection);
 
 Add an existing connection to the client, or take it out without deleting it. The connection that is taken out is yours: delete it with `connection_delete ()`.
 
-- **Return** 0 on success, 1 on error, also for a connection that is already ending.
+- **Return** 0 on success, 1 on error, also for a connection that is already ending. They do not take out one that a thread of the cerver already receives from, like in the handler of its packet: it stays in its client, and [`client_connection_drop ()`](#client_connection_drop-) ends it.
 
 #### `client_connection_add ()`, `client_connection_remove ()`
 
@@ -177,7 +177,7 @@ u8 client_connection_remove (Client *client, Connection *connection);
 
 Add a connection to the list of the client, or remove it, without touching any other structure. The connection that is removed is yours: delete it with `connection_delete ()`.
 
-- **Return** 0 on success, 1 on error, also for a connection that is already ending.
+- **Return** 0 on success, 1 on error, also for a connection that is already ending. They do not take out one that a thread of the cerver already receives from, like in the handler of its packet: it stays in its client, and [`client_connection_drop ()`](#client_connection_drop-) ends it.
 
 #### `client_connect ()`, `client_connect_to_cerver ()`, `client_connect_async ()`, `client_connect_to_cerver_async ()`
 
