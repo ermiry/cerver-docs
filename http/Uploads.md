@@ -744,4 +744,4 @@ Logs the headers of a part.
 - [[HttpAuth]]: who can upload
 - [[Requests]]: the other types of body
 - [[Files]]: working with the saved files
-- [[Examples]]: `web/upload` and `web/multiple`
+- [`examples/web`](https://github.com/ermiry/cerver/tree/http/examples/web): `upload.c` and `multiple.c`, in the `http` branch

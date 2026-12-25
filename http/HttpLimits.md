@@ -298,4 +298,4 @@ Sets whether `http_receive_is_client_gone ()` takes a client that closed its sid
 - [[Uploads]]: the limits of the files
 - [[Routes]]: a limit for one route
 - [[HTTP]]: how a request is handled
-- [[Configuration]]: every setter and its default
+- [[Configuration]]: the setters of the core and their defaults
