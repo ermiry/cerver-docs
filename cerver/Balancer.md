@@ -81,6 +81,10 @@ int main (void) {
 		}
 
 		balancer_stats_print (balancer);
+
+		// a second signal can not use a balancer that is being released
+		(void) signal (SIGINT, SIG_IGN);
+
 		(void) balancer_teardown (balancer);
 	}
 
