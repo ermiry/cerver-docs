@@ -790,7 +790,7 @@ Joins the header and the body in one buffer, that is what `http_response_send ()
 void http_response_compile_header (HttpResponse *response);
 ```
 
-Writes the status and the headers again. The response must not be `NULL`.
+Writes the status and the headers again. It does nothing for a `NULL` response.
 
 #### `http_response_print ()`
 
