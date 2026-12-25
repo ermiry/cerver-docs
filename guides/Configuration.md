@@ -91,6 +91,66 @@ Every setter of cerver with its default, in one place. Each one is described in 
 | `connection_set_send_queue ()` | Off | [[Connections]] |
 | `connection_set_attempt_reconnect ()` | Off | [[Connections]] |
 
+## A web cerver
+
+The setters of the `HttpCerver`, that `http_cerver_get ()` returns. The settings of a group or of one route are in [[Routes]].
+
+| Setter | Default | Page |
+|---|---|---|
+| `http_cerver_set_not_found_handler ()` | Off, a request without a route gets a 200 of the catch all handler | [[Routes]] |
+| `http_cerver_set_catch_all_route ()` | The one of cerver | [[Routes]] |
+| `http_cerver_set_not_found_route ()` | A 404 | [[Routes]] |
+| `http_cerver_set_method_not_allowed ()` | `false`, answered like a path without a route | [[Routes]] |
+| `http_cerver_set_method_not_allowed_handler ()` | A 405 | [[Routes]] |
+| `http_cerver_set_trailing_slash ()` | `HTTP_TRAILING_SLASH_TOLERANT` | [[Routes]] |
+| `http_cerver_add_before ()`, `http_cerver_add_after ()` | None | [[Routes]] |
+| `http_cerver_set_max_route_params ()` | 16 | [[Routes]] |
+| `http_cerver_set_main_route ()` | The first `HttpRoute` | [[Routes]] |
+| `http_cerver_set_max_body_size ()` | 512 MB | [[HttpLimits]] |
+| `http_cerver_set_max_file_size ()` | 512 MB | [[HttpLimits]] |
+| `http_cerver_set_max_multipart_parts ()` | 1024 | [[HttpLimits]] |
+| `http_cerver_set_max_url_size ()` | 8192 bytes | [[HttpLimits]] |
+| `http_cerver_set_max_header_size ()` | 65536 bytes | [[HttpLimits]] |
+| `http_cerver_set_max_headers ()` | 128 | [[HttpLimits]] |
+| `http_cerver_set_max_custom_header_size ()` | 8192 bytes | [[HttpLimits]] |
+| `http_cerver_set_max_response_headers_size ()` | 16384 bytes | [[HttpLimits]] |
+| `http_cerver_set_headers_timeout ()`, `http_cerver_set_headers_timeout_milliseconds ()` | 16 seconds | [[HttpLimits]] |
+| `http_cerver_set_request_timeout ()`, `http_cerver_set_request_timeout_milliseconds ()` | 300 seconds | [[HttpLimits]] |
+| `http_cerver_set_idle_timeout_milliseconds ()` | 5000 ms | [[HttpLimits]] |
+| `http_cerver_set_send_timeout_milliseconds ()` | 0, the one of `cerver_set_send_timeout ()` | [[HttpLimits]] |
+| `http_cerver_set_half_close_is_gone ()` | `true` | [[HttpLimits]] |
+| `http_cerver_set_uploads_path ()` | None | [[Uploads]] |
+| `http_cerver_set_uploads_file_mode ()` | 0644 | [[Uploads]] |
+| `http_cerver_set_uploads_dir_mode ()` | 0755 | [[Uploads]] |
+| `http_cerver_set_uploads_delete_when_done ()` | `false` | [[Uploads]] |
+| `http_cerver_set_uploads_filename_generator ()`, `http_cerver_set_default_uploads_filename_generator ()` | The clean name that the client sent | [[Uploads]] |
+| `http_cerver_set_uploads_dirname_generator ()`, `http_cerver_set_default_uploads_dirname_generator ()` | None | [[Uploads]] |
+| `http_cerver_static_path_add ()` | None | [[Static]] |
+| `http_cerver_auth_set_jwt_algorithm ()` | `JWT_ALG_HS256` | [[HttpAuth]] |
+| `http_cerver_auth_set_jwt_priv_key_filename ()`, `http_cerver_auth_set_jwt_pub_key_filename ()` | None | [[HttpAuth]] |
+| `http_cerver_auth_set_jwt_require_expiration ()` | `false` | [[HttpAuth]] |
+| `http_cerver_auth_set_jwt_issuer ()`, `http_cerver_auth_set_jwt_audience ()` | None, any | [[HttpAuth]] |
+| `http_cerver_auth_set_jwt_leeway_seconds ()` | 0 | [[HttpAuth]] |
+| `http_cerver_auth_set_jwt_max_size ()` | 8192 bytes | [[HttpAuth]] |
+| `http_cerver_set_trusted_proxies ()`, `http_cerver_add_trusted_proxy ()` | `HTTP_TRUSTED_PROXIES_NONE` | [[HttpSecurity]] |
+| `http_cerver_add_origin_to_whitelist ()` | Empty | [[HttpSecurity]] |
+| `http_cerver_set_compression_min_size ()` | 1024 bytes, in the routes with compression | [[Responses]] |
+| `http_cerver_set_compression_level ()` | 6 | [[Responses]] |
+| `http_cerver_set_video_chunk_size ()` | 2 MB | [[Responses]] |
+| `http_cerver_set_date_header ()` | `true` | [[HTTP]] |
+| `http_cerver_set_request_id ()` | `false` | [[HTTP]] |
+| `http_cerver_add_responses_header ()` | None | [[HTTP]] |
+| `http_cerver_set_custom_data ()`, `http_cerver_set_delete_custom_data ()`, `http_cerver_set_default_delete_custom_data ()` | `NULL` | [[HTTP]] |
+| `http_cerver_enable_admin_routes ()` | `false` | [[HttpAdmin]] |
+| `http_cerver_enable_admin_info_route ()` | `true`, with the admin routes | [[HttpAdmin]] |
+| `http_cerver_enable_admin_head_handlers ()`, `http_cerver_enable_admin_options_handlers ()` | `false` | [[HttpAdmin]] |
+| `http_cerver_enable_admin_routes_authentication ()` | **None** | [[HttpAdmin]] |
+| `http_cerver_admin_routes_set_authentication_handler ()` | None | [[HttpAdmin]] |
+| `http_cerver_admin_routes_auth_set_decode_data ()`, `http_cerver_admin_routes_auth_decode_to_json ()` | None | [[HttpAdmin]] |
+| `http_cerver_enable_admin_cors_headers ()`, `http_cerver_admin_set_origin ()` | `false` | [[HttpAdmin]] |
+| `http_cerver_register_admin_file_system ()`, `http_cerver_register_admin_worker ()` | None | [[HttpAdmin]] |
+| `http_cerver_admin_routes_set_custom_data ()`, `http_cerver_admin_routes_set_delete_custom_data ()` | `NULL` | [[HttpAdmin]] |
+
 ## Games
 
 | Setter | Default | Page |
@@ -132,4 +192,4 @@ It also includes `<stdarg.h>`, so `va_copy` is always the one of the compiler.
 
 ## See also
 
-- [[Cerver]], [[Clients]], [[Connections]]: the details of each setter
+- [[Cerver]], [[Clients]], [[Connections]], [[HTTP]]: the details of each setter
