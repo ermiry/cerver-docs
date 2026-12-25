@@ -35,7 +35,7 @@ Every option is a `make` variable, like `make TYPE=test SANITIZER=address -j4`:
 
 | Variable | Values | Default | What it does |
 |---|---|---|---|
-| `TYPE` | `development`, `test`, `beta`, `production` | `development` | `development` builds with `-g` and the debug logs and stats of every module (`CERVER_DEBUG`, `CERVER_STATS`, `CLIENT_DEBUG`, …); with `CERVER_DEBUG`, `cerver_shutdown ()` logs, so it is not async-signal-safe (see [[Lifecycle]]). `test` builds with `-O2`, `-g`, `_FORTIFY_SOURCE` and the stack protector. `beta` builds with `-O2` and `-g`. Any other value, like `production`, builds with `-O2` and `_FORTIFY_SOURCE` |
+| `TYPE` | `development`, `test`, `beta`, `production` | `development` | `development` builds with `-g` and the debug logs and stats of every module (`CERVER_DEBUG`, `CERVER_STATS`, `CLIENT_DEBUG`, …). `test` builds with `-O2`, `-g`, `_FORTIFY_SOURCE` and the stack protector. `beta` builds with `-O2` and `-g`. Any other value, like `production`, builds with `-O2` and `_FORTIFY_SOURCE` |
 | `CC` | `gcc`, `g++`, `clang` | `gcc` | The compiler; `g++` builds the library as C++ 11 |
 | `ZLIB` | `0`, `1` | `0` | `1` links zlib, for the compression of the HTTP responses |
 | `WERROR` | `0`, `1` | `0` | `1` turns every warning into an error, like the CI does |

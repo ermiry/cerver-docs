@@ -128,7 +128,7 @@ Returns `true` while the cerver is accepting connections. It can be called from 
 u8 cerver_shutdown (Cerver *cerver);
 ```
 
-Stops accepting connections and wakes up `cerver_start ()`, that returns, and the threads of the cerver that sleep (through its stop pipe). It can be called from another thread and more than once. It is async-signal-safe in a build without `CERVER_DEBUG`; with it, the stop is logged, which is not safe in a signal handler. The connections in progress are drained by `cerver_teardown ()`.
+Stops accepting connections and wakes up `cerver_start ()`, that returns, and the threads of the cerver that sleep (through its stop pipe). It can be called from another thread and more than once. It is async-signal-safe: with `CERVER_DEBUG`, `cerver_start ()` logs the stop in its own thread. The connections in progress are drained by `cerver_teardown ()`.
 
 - **Returns** 0 on success, 1 for a `NULL` cerver.
 

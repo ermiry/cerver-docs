@@ -82,7 +82,7 @@ A cerver has a handler for `PACKET_TYPE_APP` and `PACKET_TYPE_APP_ERROR` (`cerve
 
 - **The configuration is set before `cerver_start ()`**, from a single thread; the setters are not synchronized.
 - **The handlers must be thread safe** with `CERVER_HANDLER_TYPE_THREADS`, or when they are direct handlers of a client with many connections: the same action runs in several threads at once.
-- **`cerver_shutdown ()`** can be called from any thread, and from a signal handler in a build without `CERVER_DEBUG`.
+- **`cerver_shutdown ()`** can be called from any thread, and from a signal handler.
 - **The stats** are updated with atomics from many threads; read them with `CERVER_STATS_GET ()` or with the getters, like `cerver_get_request_stats ()`.
 - **A slow direct handler** blocks the thread that receives: with `CERVER_HANDLER_TYPE_POLL`, every connection waits for it. Use a handler with a queue for slow work.
 - **Sending** locks the write mutex of the socket of the connection, so packets from different threads never mix in the same connection.

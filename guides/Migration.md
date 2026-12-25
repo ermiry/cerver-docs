@@ -82,7 +82,7 @@ The protocol does not change: a 1.9 talks with a 1.8.2. Every include and some s
 - **The setters free what they replace:** `cerver_set_app_handlers ()`, `cerver_set_custom_handler ()`, the ones of the admin and of the client, and `connection_set_received_data ()` delete the handler or the data that they replace when it is a different one; a program that deleted the old one deletes it twice.
 - **An upload without an uploads path is rejected:** the client gets a `CERVER_ERROR_SEND_FILE` and its connection is ended (see [[Files]]). A file whose receive fails is removed.
 - **The arguments of events and errors are shared** with the data of each trigger: an action that is replaced or unregistered while a trigger still runs keeps its arguments until that trigger deletes its data (see [[Events]]).
-- **`cerver_shutdown ()`** stops with a pipe (`Cerver::stop_pipe`), async-signal-safe without `CERVER_DEBUG` (see [[Lifecycle]]).
+- **`cerver_shutdown ()`** stops with a pipe (`Cerver::stop_pipe`), async-signal-safe without `CERVER_DEBUG`, and since 1.9.4 also with it (see [[Lifecycle]]).
 - `str_set ()` grows a string of `str_new ()`, and `str_split ()` of a string without the delimiter gives the whole string; `files_create_dir ()` of a directory that exists returns 0; `file_n_read ()` sets `n_read`; a BMP is found by its bytes; `job_queue_request ()` takes several threads at the same time.
 
 ### API
