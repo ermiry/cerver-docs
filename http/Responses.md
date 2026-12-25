@@ -231,7 +231,7 @@ http_endpoint_set_compression (endpoint, true);
 
 A body is compressed when all of this is true:
 
-- cerver was compiled with `ZLIB=1`, see [[Building]];
+- cerver was compiled with `make ZLIB=1`, that needs zlib and is off by default (see [[Building]] for the other options);
 - the `Accept-Encoding` of the request accepts gzip;
 - the body has at least the size of `http_cerver_set_compression_min_size ()`, 1024 bytes by default;
 - its `Content-Type` is a text, a json, JavaScript, XML, SVG or a form;
