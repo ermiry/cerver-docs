@@ -40,7 +40,7 @@ Registering an event again replaces its action. The arguments of the previous on
 | `CERVER_EVENT_CLIENT_CONNECTED` | A new client was registered |
 | `CERVER_EVENT_CLIENT_NEW_CONNECTION` | A connection was added to an existing client (see [[Sessions]]) |
 | `CERVER_EVENT_CLIENT_CLOSE_CONNECTION` | A connection of a client was closed |
-| `CERVER_EVENT_CLIENT_DISCONNECTED`, `_CLIENT_DROPPED` | A client left, or was dropped (inactive, bad packets) |
+| `CERVER_EVENT_CLIENT_DISCONNECTED`, `_CLIENT_DROPPED` | A client asked to disconnect; a client was removed with its last connection, also when it closed it |
 | `CERVER_EVENT_ADMIN_FAILED_AUTH`, `_ADMIN_CONNECTED`, `_ADMIN_NEW_CONNECTION`, `_ADMIN_CLOSE_CONNECTION`, `_ADMIN_DISCONNECTED`, `_ADMIN_DROPPED` | The same, for the admins (see [[Admin]]) |
 | `CERVER_EVENT_LOBBY_CREATE`, `_LOBBY_JOIN`, `_LOBBY_LEAVE`, `_LOBBY_START`, `_LOBBY_DESTROY` | The requests of a game cerver (see [[Game]]) |
 
