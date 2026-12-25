@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, and from 1.9.5 to 1.9.6. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.9, and from 1.9 to 2.0. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
@@ -129,6 +129,45 @@ The wire does not change, a 1.9.6 talks with a 1.9.5, and nothing has to be enab
 - **A cerver with the port 0** logs the port that the kernel gave it; read it with `cerver_listener_get_port (cerver, CERVER_LISTENER_MAIN)`.
 - **`thpool_drain_until ()`** drains a thpool with a deadline of `CLOCK_MONOTONIC` (see [[Threadpool]]).
 - **`files_sanitize_filename ()` takes a linear time,** with the same results.
+
+## From 1.9.6 to 1.9.9
+
+The wire and the ABI of the 1.9.7 and the 1.9.8 do not change, and nothing has to be enabled.
+
+### 1.9.7
+
+- **The next bytes of a received file have a deadline:** 4 times the receive timeout of its socket, or 20 seconds when the socket has none. It starts again with every byte that is received.
+- **A received file that fails with bytes still to come ends its connection,** in a cerver and in a client. A path that `file_receive_actual ()` can not open leaves the connection as it was, so its caller can try another one.
+- **A received file whose last bytes can not be written is an error,** and the file is removed.
+
+### 1.9.8
+
+- **The failed auth events have no connection when it was dropped:** `CERVER_EVENT_CLIENT_FAILED_AUTH` and `CERVER_EVENT_ADMIN_FAILED_AUTH` have a `NULL` `connection` after the last try of `max_auth_tries`, so an action checks it before it uses it.
+
+<!-- PENDING: ### 1.9.9, from its entry in incompatibilities.md -->
+
+## From 1.9 to 2.0
+
+**The 1.9.9 is the last release of the 1.9.** That line does not get more releases or fixes, security fixes included: the next ones are only in the 2.0.
+
+The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, its functions and its protocol; what it adds is in `include/cerver/http/`.
+
+<!-- PENDING: verify each point below with the 2.0b-88 before publishing -->
+
+### To install
+
+- **OpenSSL is required** to build cerver and to run a program that uses it: `libssl-dev` to build. zlib is optional (see [[Building]]).
+- **The library keeps its name, `libcerver.so`,** and installing the 2.0 replaces the 1.9 of the same prefix. Build the applications again against the new headers and update both together.
+
+### In the code
+
+- **An application of the core keeps its includes.** `cerver/cerver.h` does not include HTTP: a web application adds `cerver/http/http.h`, or only the headers that it uses.
+- **`CERVER_TYPE_WEB` has an implementation:** `cerver_create ()` with that type creates an `HttpCerver`, and a web cerver does not talk the protocol of the packets. In the 1.9 it was a cerver without data of its own; an application that used it for its own packets changes to `CERVER_TYPE_CUSTOM`.
+- **The library exports the names of its JSON and HTTP modules,** like `json_*` and `http_*`. An application with its own functions of the same names, or that also links Jansson, can get the ones of the other library: rename them or keep them out of the dynamic symbols.
+
+### On the wire
+
+- The packets of the cerver protocol do not change: a client of the 1.9.9 talks with a cerver of the 2.0, and the other way around.
 
 ## See also
 

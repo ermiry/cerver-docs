@@ -26,7 +26,7 @@ The pieces of cerver, how a packet travels through them, and the rules of memory
 | `CERVER_TYPE_GAME` | A `GameCerver` with the game types, the lobbies and the players (see [[Game]]) |
 | `CERVER_TYPE_FILES` | A `FileCerver` with the paths that the clients can upload to and download from (see [[Files]]) |
 | `CERVER_TYPE_BALANCER` | Used by the load balancer for its own cerver (see [[Balancer]]) |
-| `CERVER_TYPE_WEB` | Reserved for the HTTP cerver of the 2.x line; it has no implementation in the core |
+| `CERVER_TYPE_WEB` | An `HttpCerver`, since the 2.0: the routes, the requests, the responses, the uploads and the static files of an HTTP server. `cerver_create_web ()` creates it, with TCP and IPv4 |
 
 ## The path of a packet
 
