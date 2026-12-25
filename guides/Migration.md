@@ -130,9 +130,9 @@ The wire does not change, a 1.9.6 talks with a 1.9.5, and nothing has to be enab
 - **`thpool_drain_until ()`** drains a thpool with a deadline of `CLOCK_MONOTONIC` (see [[Threadpool]]).
 - **`files_sanitize_filename ()` takes a linear time,** with the same results.
 
-## From 1.9.6 to 1.9.9
+## From 1.9.6 to 1.9.10
 
-The wire and the ABI of the 1.9.7, the 1.9.8 and the 1.9.9 do not change, and nothing has to be enabled.
+The wire and the ABI do not change from the 1.9.7 to the 1.9.10, and nothing has to be enabled.
 
 ### 1.9.7
 
@@ -151,9 +151,15 @@ The wire and the ABI of the 1.9.7, the 1.9.8 and the 1.9.9 do not change, and no
 - **All the connections of a player are of its lobby,** also the ones that its client adds after it joined. The player leaves the lobby when any of them ends.
 - **The players of a lobby are released when `lobby_teardown ()` ends.** The end of the game type and `CERVER_EVENT_LOBBY_DESTROY` read them with `game_cerver_lock ()`.
 
+### 1.9.10
+
+- **A client that is ending does not get a player:** `lobby_join ()` returns 1 and `lobby_create ()` returns `NULL`. The action of `CERVER_EVENT_LOBBY_LEAVE` can still join a client that is not ending to another lobby.
+- **A client with a connection in a lobby does not create another one:** `lobby_create ()` returns `NULL`.
+- **`drop_client` of a `Client` is only set by the cerver,** when the client is ending.
+
 ## From 1.9 to 2.0
 
-**The 1.9.9 is the last release of the 1.9.** That line does not get more releases or fixes, security fixes included: the next ones are only in the 2.0.
+**The 1.9.10 is the last release of the 1.9.** That line does not get more releases or fixes, security fixes included: the next ones are only in the 2.0.
 
 The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, its functions and its protocol. It adds `include/cerver/http/`, `cerver_create_web ()` and `cerver_version_get ()`.
 
@@ -173,18 +179,17 @@ The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, 
 
 - **In a cerver, the thread that receives from a connection is the one that closes it.** Out of the handler of its packet or request, `connection_end ()` asks for its end and does not wait. One that was taken out of its client is closed at once.
 - **`client_drop ()` and `client_connection_drop ()` can return before the client or the connection is deleted.** The `delete_data` of its data can run later and in another thread, so do not release what it uses after the call.
-- **A client that asks to disconnect triggers `CERVER_EVENT_CLIENT_DISCONNECTED` once,** and it is deleted with its last connection. Its `drop_client` is only set by the cerver.
+- **A client that asks to disconnect triggers `CERVER_EVENT_CLIENT_DISCONNECTED` once,** and it is deleted with its last connection.
 - **The actions of `CERVER_EVENT_CLIENT_SUCCESS_AUTH`, `CERVER_EVENT_CLIENT_CONNECTED` and `CERVER_EVENT_CLIENT_NEW_CONNECTION` can end their connection, or take it out of its client.** A client without more connections is deleted when they return, so do not use it after them.
 - **A connection that you take out of its client is yours,** with `client_connection_unregister ()` or `client_connection_remove ()`: delete it with `connection_delete ()`.
 - **`lobby_teardown ()` waits for the threads of the lobby, but not when it is called with the lock of the game cerver,** like in the actions of a game type. Then it can return 0 before the lobby ended: do not release what the end of the game type and `CERVER_EVENT_LOBBY_DESTROY` use when it returns.
 - **`cerver_teardown ()` returns 1 without a teardown in a thread of the lobbies of a game cerver, or with its lock.** The cerver is still valid: another thread has to tear it down. It waits for the lobbies without a timeout.
 - **Only `lobby_new ()` and `lobby_create ()` create a `Lobby`:** the library keeps data next to it, so do not allocate nor embed one.
-- **A client that is ending does not get a player, and one that is in a lobby does not create another one:** `lobby_create ()` returns `NULL`, and `lobby_join ()` returns 1 for the first one.
 - **The packets sent right after an authentication are handled in order.** A connection that has not authenticated does not resync.
 
 ### On the wire
 
-- The packets of the cerver protocol do not change: a client of the 1.9.9 talks with a cerver of the 2.0, and the other way around.
+- The packets of the cerver protocol do not change: a client of the 1.9.10 talks with a cerver of the 2.0, and the other way around.
 
 ## See also
 
