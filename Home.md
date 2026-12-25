@@ -43,7 +43,7 @@ Cerver is a framework to build fast and reliable servers in C, also usable from 
 | Line | Branch | What it is |
 |---|---|---|
 | **1.x** | `master` (releases), `core` (development), `beta` | The core of cerver, documented in this wiki |
-| **2.0** | `http` (development), `http-beta` | The core plus an HTTP server; its pages arrive with the release 2.0 |
+| **2.0** | `http` (development), `http-beta` | The core plus an HTTP server, in beta: its pages start in [[HTTP]] |
 | **2.1** | `nightly` (development), `nightly-beta` | Experimental: an event loop, real keep alive and WebSocket |
 
 Every header of the core is in `include/cerver/` and every page names the headers of the functions that it describes, like `#include <cerver/cerver.h>`. The functions marked `CERVER_PRIVATE` in the headers are internal and are not part of this reference.
