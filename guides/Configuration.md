@@ -119,6 +119,7 @@ The setters of the `HttpCerver`, that `http_cerver_get ()` returns. The settings
 | `http_cerver_set_idle_timeout_milliseconds ()` | 5000 ms | [[HttpLimits]] |
 | `http_cerver_set_send_timeout_milliseconds ()` | 0, the one of `cerver_set_send_timeout ()` | [[HttpLimits]] |
 | `http_cerver_set_half_close_is_gone ()` | `true` | [[HttpLimits]] |
+| `http_cerver_set_limiter ()` | None | [[HttpLimits]] |
 | `http_cerver_set_uploads_path ()` | None | [[Uploads]] |
 | `http_cerver_set_uploads_file_mode ()` | 0644 | [[Uploads]] |
 | `http_cerver_set_uploads_dir_mode ()` | 0755 | [[Uploads]] |
@@ -126,6 +127,8 @@ The setters of the `HttpCerver`, that `http_cerver_get ()` returns. The settings
 | `http_cerver_set_uploads_filename_generator ()`, `http_cerver_set_default_uploads_filename_generator ()` | The clean name that the client sent | [[Uploads]] |
 | `http_cerver_set_uploads_dirname_generator ()`, `http_cerver_set_default_uploads_dirname_generator ()` | None | [[Uploads]] |
 | `http_cerver_static_path_add ()` | None | [[Static]] |
+| `http_static_path_set_hidden_files ()`, `http_static_path_set_precompressed ()` | `false` | [[Static]] |
+| `http_static_path_set_cache_control ()` | None | [[Static]] |
 | `http_cerver_auth_set_jwt_algorithm ()` | `JWT_ALG_HS256` | [[HttpAuth]] |
 | `http_cerver_auth_set_jwt_priv_key_filename ()`, `http_cerver_auth_set_jwt_pub_key_filename ()` | None | [[HttpAuth]] |
 | `http_cerver_auth_set_jwt_require_expiration ()` | `false` | [[HttpAuth]] |
@@ -139,6 +142,8 @@ The setters of the `HttpCerver`, that `http_cerver_get ()` returns. The settings
 | `http_cerver_set_video_chunk_size ()` | 2 MB | [[Responses]] |
 | `http_cerver_set_date_header ()` | `true` | [[HTTP]] |
 | `http_cerver_set_request_id ()` | `false` | [[HTTP]] |
+| `http_cerver_set_trace_context ()` | `false` | [[HTTP]] |
+| `http_cerver_set_health_listener ()` | None | [[HttpAdmin]] |
 | `http_cerver_add_responses_header ()` | None | [[HTTP]] |
 | `http_cerver_set_custom_data ()`, `http_cerver_set_delete_custom_data ()`, `http_cerver_set_default_delete_custom_data ()` | `NULL` | [[HTTP]] |
 | `http_cerver_enable_admin_routes ()` | `false` | [[HttpAdmin]] |

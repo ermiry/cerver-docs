@@ -27,6 +27,8 @@ Cerver builds in Linux, with gcc 16.2 (the compiler of its CI), g++ or clang, an
 | `sudo make uninstall` | Removes both |
 | `make clean` | Removes the objects and the binaries of the library, the examples, the tests, the coverage and the benchmarks |
 
+The library has a `SONAME`, `libcerver.so`, without a version (since 2.0.4): a program that was linked with the path of the file also looks for it by that name, so it has to be in the paths of the loader.
+
 After `make install`, run `sudo ldconfig` so the linker finds `libcerver.so`, build your program with `-D _GNU_SOURCE` and link it with `-l cerver -l pthread`. `config.h` stops the build with an `#error` without `_GNU_SOURCE`: g++ defines it, but gcc and clang do not, even with their gnu dialects.
 
 ## Options

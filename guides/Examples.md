@@ -51,6 +51,11 @@ They are in `examples/web`, and `make examples` builds them in `examples/bin/web
 | `web/jobs` | A request that waits for the result of a job in another thread | [[Jobs]] |
 | `web/worker` | A route that gives work to a worker, and its state in the admin routes, **without authentication** | [[Workers]], [[HttpAdmin]] |
 | `web/admin` | The admin routes, **without authentication** | [[HttpAdmin]] |
+| `web/download` | A download in pieces, that is aborted when it fails | [[Responses]] |
+| `web/files` | A site with ranges, cache and compressed files | [[Static]] |
+| `web/limits` | Limits for each client, and the health checks | [[HttpLimits]], [[HttpAdmin]] |
+| `web/log` | The log in JSON, with the ids of the requests | [[Logs]] |
+| `web/metrics` | The metrics of the application | [[HttpAdmin]] |
 
 `web/api` and `web/auth` read their keys from files that are not in the repository. Create them before, in the same directory:
 
