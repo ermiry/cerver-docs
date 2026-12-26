@@ -284,7 +284,7 @@ int client_connection_close (Client *client, Connection *connection);
 int client_connection_end (Client *client, Connection *connection);
 ```
 
-Stop, close or end a connection (see the table above).
+Stop, close or end a connection (see the table above). In a cerver, `client_connection_stop ()` only shuts down the socket of a connection that another thread receives from: that thread closes it and removes the connection (since 2.0.3).
 
 - **Return** 0 on success, 1 on error.
 
@@ -297,6 +297,8 @@ u8 client_disconnect (Client *client);
 Closes every connection of the client.
 
 - **Returns** 0 on success, 1 on error.
+
+A client that a cerver accepted can be used too (since 2.0.3). The call does not wait: the thread that receives from each connection ends it, and the client is deleted with the last one, so do not use the client after it.
 
 #### `client_got_disconnected ()`
 
@@ -369,7 +371,17 @@ Drops the connection of a socket, and the client if it has no connections left.
 void client_broadcast_to_all_avl (AVLNode *node, Cerver *cerver, Packet *packet);
 ```
 
-Sends a generated packet to every connection of every client of a tree, like `cerver->clients->root`. Call it with `cerver->clients->mutex` locked, as the tree changes while the cerver runs.
+Sends a generated packet to the clients of a node of the tree of the cerver, and to the ones below it. A node that is not in the tree gets nothing, with an error in the log (since 2.0.3). The tree can change after you read its root: to send to every client use `cerver_broadcast_to_all_clients ()`.
+
+#### `cerver_broadcast_to_all_clients ()`
+
+``` c
+u8 cerver_broadcast_to_all_clients (Cerver *cerver, Packet *packet, size_t *sent);
+```
+
+Sends a packet to every connection of every client, that can connect and leave meanwhile. A client that does not read does not stop the others from connecting. The packet stays yours, and two threads can not send the same one. `sent` can be `NULL`, and gets how many connections got it. Since 2.0.3.
+
+- **Returns** 0 when it was sent, 1 on error: a `NULL` argument, an UDP cerver, one that has not started, or without memory.
 
 #### `client_create_with_connection ()`
 
