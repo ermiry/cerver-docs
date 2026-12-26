@@ -266,6 +266,14 @@ const char *http_request_get_id (const HttpRequest *http_request);
 
 Returns the id of the request, when the cerver identifies its requests with `http_cerver_set_request_id ()`. Otherwise it is an empty string.
 
+#### `http_request_get_trace_id ()`
+
+``` c
+const char *http_request_get_trace_id (const HttpRequest *http_request);
+```
+
+Returns the trace id of the `traceparent` of the request, 32 hexadecimal digits, when the cerver reads it with `http_cerver_set_trace_context ()`. Otherwise it is `NULL`. The client chooses it: use it to search, and never to know who it is. Since 2.0.4.
+
 #### `http_request_get_client_ip ()`
 
 ``` c

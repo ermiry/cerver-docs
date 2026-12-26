@@ -39,6 +39,12 @@ The default handlers keep the bytes of the name as they came, they do not saniti
 - `file_cerver_set_uploads_path ()` sets where the uploaded files are saved; **without it, the default upload handler rejects every upload**: the client gets a `CERVER_ERROR_SEND_FILE` and its connection is ended, because the bytes of the file follow its packet;
 - `file_cerver_set_file_upload_handler ()` replaces how an upload is saved, and `file_cerver_set_file_upload_cb ()` runs after each one.
 
+### The rate of an upload
+
+An upload has a minimum rate, 1024 bytes per second by default (since 2.0.1), so a client can not keep a thread forever. Only the time that the cerver waits for the client counts. The waits of a file can take 4 receive timeouts of its connection, 20 seconds by default, and one second more for each `min_receive_rate` bytes that came; after that, the connection ends.
+
+With `CERVER_HANDLER_TYPE_POLL` the thread that polls also receives each file, and the other clients wait for it: use `CERVER_HANDLER_TYPE_THREADS` for big uploads.
+
 ## Usage
 
 The cerver:
@@ -86,6 +92,14 @@ void file_cerver_set_uploads_path (FileCerver *file_cerver, const char *uploads_
 ```
 
 Sets the directory where the files that the clients upload are saved. Without it, the default upload handler rejects every upload and ends its connection.
+
+#### `file_cerver_set_min_receive_rate ()`
+
+``` c
+void file_cerver_set_min_receive_rate (FileCerver *file_cerver, const u32 min_receive_rate);
+```
+
+Sets the bytes per second that a client has to keep, before the cerver starts. The default is 1024, and 0 does not limit how long a file takes. A custom upload handler has no minimum. Since 2.0.1.
 
 #### `file_cerver_set_file_upload_handler ()`
 

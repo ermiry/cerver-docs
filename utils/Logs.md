@@ -22,11 +22,39 @@ cerver_log_success ("Cerver %s started", cerver->info->name);
 cerver_log (LOG_TYPE_ERROR, LOG_TYPE_CLIENT, "Client %lu sent a bad packet", (unsigned long) client->id);
 ```
 
+### In JSON
+
+A program that reads the logs, like Loki or CloudWatch, needs each message as data. With `cerver_log_set_format ()` (since 2.0.4) each one is a JSON object in one line:
+
+``` c
+cerver_log_set_format (LOG_FORMAT_JSON);
+
+// only for a web cerver: the ids of each request
+http_cerver_set_request_id (http_cerver, true);
+http_cerver_set_trace_context (http_cerver, true);
+```
+
+``` json
+{"time":"2026-12-26T08:25:35.696Z","level":"info","message":"Order paid","request_id":"8ec7567b-97aa-4217-b869-ce9b550f9653","trace_id":"4bf92f3577b34da6a3ce929d0e0e4736"}
+```
+
+| Key | What it is |
+|---|---|
+| `time` | The time, in UTC |
+| `level` | `error`, `warning`, `debug` or `info` |
+| `source` | The second type of the message, when it has one |
+| `message` | The text |
+| `request_id`, `trace_id` | The ones of the request that the thread is handling, see [[HTTP]] |
+| `truncated` | `true` in a message that did not fit in the 16,000 bytes of its line |
+
+So all the messages of one request are found by its id, also the ones of your handlers. A thread that you create does not have the ids. The colors and the time configuration are not used, and the functions that print stats or routes, `*_print ()`, still write text. **Do not log what is secret**: the text is written as it is.
+
 ## Reference
 
 ### Configuration
 
 ``` c
+void cerver_log_set_format (const LogFormat format);
 void cerver_log_set_output_type (const LogOutputType type);
 LogOutputType cerver_log_get_output_type (void);
 unsigned int cerver_log_set_path (const char *pathname);
@@ -39,7 +67,7 @@ const char *cerver_log_time_type_to_string (const LogTimeType type);
 const char *cerver_log_time_type_description (const LogTimeType type);
 ```
 
-Set and get the output, the directory of the file (0 on success, 1 on error), the interval of its sync, the time of the messages, local time, quiet, and the names of the time types. Set them before `cerver_init ()` starts the file.
+Set the format, `LOG_FORMAT_TEXT` by default, before `cerver_start ()` (since 2.0.4). Set and get the output, the directory of the file (0 on success, 1 on error), the interval of its sync, the time of the messages, local time, quiet, and the names of the time types. Set them before `cerver_init ()` starts the file.
 
 ### Messages
 
@@ -68,6 +96,7 @@ A message without a type, an error, a warning, a success, a debug message, a mes
 | Type | What it is |
 |---|---|
 | `LogType` | `LOG_TYPE_NONE`, `ERROR`, `WARNING`, `SUCCESS`, `DEBUG`, `TEST`, `CERVER`, `CLIENT`, `CONNECTION`, `HANDLER`, `ADMIN`, `EVENT`, `PACKET`, `REQ`, `FILE`, `HTTP`, `GAME`, `PLAYER` |
+| `LogFormat` | `LOG_FORMAT_TEXT`, `LOG_FORMAT_JSON` |
 | `LogOutputType` | `LOG_OUTPUT_TYPE_NONE`, `STD`, `FILE`, `BOTH` |
 | `LogTimeType` | `LOG_TIME_TYPE_NONE`, `TIME`, `DATE`, `BOTH` |
 
@@ -84,4 +113,5 @@ A message without a type, an error, a warning, a success, a debug message, a mes
 
 ## See also
 
+- [[HTTP]]: the ids of the requests
 - [[Building]]: the debug logs of a development build

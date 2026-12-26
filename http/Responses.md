@@ -191,7 +191,7 @@ Every response has `Server` and `Connection: close`. cerver adds the others when
 - `Vary` on a route with CORS or with compression;
 - `ETag` and `Content-Encoding` on a route that has them.
 
-`http_response_add_header ()` replaces the header with the same type; `http_response_header_add ()` keeps it and adds another one, like a second `Set-Cookie`. Both reject a value with a line break, so a value that came from the client can not add headers to the response.
+`http_response_add_header ()` replaces the header with the same type; `http_response_header_add ()` keeps it and adds another one, like a second `Set-Cookie`. `http_response_header_add_with_name ()` adds one that cerver does not know. All of them reject a value with a line break, so a value that came from the client can not add headers to the response.
 
 `http_response_create ()` does not add a `Content-Type` nor a `Content-Length`: add them, with `http_response_add_json_headers ()` for a json.
 
@@ -201,7 +201,21 @@ A response can be created once, when the program starts, and be sent by many han
 
 ### Files
 
-`http_response_send_file ()` sends the file with its `Content-Type`, that comes from its extension, its `Content-Length`, its `ETag` and its `Last-Modified`. With a status 200, a client that already has that version gets a 304 without a body.
+`http_response_send_file ()` sends the file with its `Content-Type`, that comes from its extension, its `Content-Length`, its `ETag` and its `Last-Modified`. With a status 200, a client that already has that version gets a 304 without a body, and a `GET` with a `Range` gets a piece (since 2.0.4):
+
+| The request | Response |
+|---|---|
+| One range that the file has | 206 with `Content-Range` |
+| A range that starts after the end of the file | 416 |
+| More than one range, or one that is not valid | 200 with the whole file |
+| An `If-Range` of another version of the file | 200 with the whole file |
+| An `If-Match` or an `If-Unmodified-Since` | 200 with the whole file: cerver does not check them |
+
+``` bash
+$ curl -C - -O http://127.0.0.1:8080/report.pdf	# goes on with a download that was cut
+```
+
+The entity tag comes from the size of the file, its times and its inode, so it changes with each change of the file, and it is not the same in two machines. Do not compare its text. A file that changed in the last two seconds has a weak one, that starts with `W/`: with it, an `If-Range` gets the whole file.
 
 When the file can not be opened nothing is sent, and the handler sends its own response:
 
@@ -608,6 +622,16 @@ u8 http_response_header_add (HttpResponse *response, const http_header type, con
 
 Adds a header and keeps the ones with the same type. Use it for `HTTP_HEADER_SET_COOKIE`; never for `Content-Type`, `Content-Length` or `Location`, that must be only once.
 
+#### `http_response_header_add_with_name ()`
+
+``` c
+u8 http_response_header_add_with_name (
+	HttpResponse *response, const char *name, const char *value
+);
+```
+
+Adds a header by its name, like `X-Robots-Tag`, and keeps the others with the same name. It also returns 1 for a name that is not valid, and for `Connection`, `Content-Length` and `Transfer-Encoding`, that cerver manages. Since 2.0.2.
+
 #### `http_response_add_custom_header ()`
 
 ``` c
@@ -828,6 +852,14 @@ u8 http_response_stream_end (const HttpReceive *http_receive);
 ```
 
 Ends the body. cerver ends a stream that its handler did not end. Returns 1 when the stream had not started or it failed.
+
+#### `http_response_stream_abort ()`
+
+``` c
+u8 http_response_stream_abort (const HttpReceive *http_receive);
+```
+
+Ends the connection without the end of the body, when the handler can not create the rest: the client knows that the response is not complete. Without it cerver ends the stream, and the client takes a cut body as a complete one. The connection ends when the handler returns. Returns 0, or 1 when the stream had not started or had already ended. Since 2.0.2.
 
 #### `http_response_stream_is_active ()`
 

@@ -135,6 +135,8 @@ Both belong to cerver and live until the handler returns: copy what has to outli
 | It exceeds a limit | 413, 414 or 431 (see [[HttpLimits]]) |
 | It does not arrive in time | 408 |
 | It fails its authentication | 401 |
+| Its client goes over the rate of a [[limiter|HttpLimits]] | 429 |
+| A limiter has no place for it | 503 |
 | It is a multipart, and the route does not accept it | 415 (see [[Uploads]]) |
 | Its path has a trailing slash, with the policy that redirects | 308 (see [[Routes]]) |
 | Its handler ended without a response | 500 |
@@ -257,6 +259,14 @@ void http_cerver_set_request_id (HttpCerver *http_cerver, const bool request_id)
 ```
 
 Identifies each request. The default is `false`. The id is the `X-Request-Id` that the client sent, when it has up to 64 characters of `[A-Za-z0-9._-]`, or a new UUID v4. It is sent back in the `X-Request-Id` of the response, and `http_request_get_id ()` returns it.
+
+#### `http_cerver_set_trace_context ()`
+
+``` c
+void http_cerver_set_trace_context (HttpCerver *http_cerver, const bool trace_context);
+```
+
+Reads the `traceparent` header of each request, that says which trace it belongs to when it goes through many services. The default is `false`. `http_request_get_trace_id ()` returns its trace id, and it is in the [[log in JSON|Logs]]. One that is not valid, or that comes twice, is ignored. cerver does not create one, and does not send it to other services. Since 2.0.4.
 
 #### `http_cerver_add_responses_header ()`
 

@@ -124,16 +124,51 @@ A file that can not be opened is answered with a 500. A request that does not fi
 
 ### The response
 
-It has the `Content-Type` of the extension, `Content-Length`, `ETag` and `Last-Modified`, and a client that already has the file gets a 304, see [[Responses]]. The file is not compressed, and a `Range` is ignored: for a video use a route with `http_response_handle_video ()`.
+It has the `Content-Type` of the extension, `Content-Length`, `Accept-Ranges`, `ETag` and `Last-Modified`. A client that already has the file gets a 304, and one that asks for a `Range` gets only those bytes (since 2.0.4), so a download that was cut can be resumed. Both work like in `http_response_send_file ()`, see [[Responses]].
+
+### Cache
+
+With the entity tag a client still asks for the file each time. `http_static_path_set_cache_control ()` tells it for how long it does not need to ask (since 2.0.4):
+
+<!-- check: top -->
+``` c
+static void assets_add (HttpCerver *http_cerver) {
+
+	// the name of these files has the hash of their content
+	HttpStaticPath *assets = http_cerver_static_path_add (http_cerver, "/srv/site/assets");
+	(void) http_static_path_set_cache_control (assets, "public, max-age=31536000, immutable");
+	http_static_path_set_precompressed (assets, true);
+
+}
+```
+
+Use a long time only for files whose name changes with their content: a client does not see a change before that time ends. It is in the 200, the 206 and the 304, and never in an error.
+
+### Compressed files
+
+cerver does not compress a file when it sends it. With `http_static_path_set_precompressed ()` it sends the one that you compressed before (since 2.0.4): a request for `app.js` that accepts gzip gets `app.js.gz`, with the `Content-Type` of `app.js`.
+
+``` bash
+$ gzip -k public/app.js
+$ curl -s -o /dev/null -D - -H "Accept-Encoding: gzip" http://127.0.0.1:8080/app.js | grep -i encoding
+Content-Encoding: gzip
+Vary: Accept-Encoding
+```
+
+Create it again each time that the file changes: one that is older than its original is not used.
 
 ### What is never served
 
 - **A file outside the directory.** A url with `..`, `.` or an empty segment does not get a file, and a symbolic link that goes outside does not either.
 - **A file of a route.** When its path inside the directory is the one of a route for that method, it is not served, also with another name that is a symbolic link to it. So a route with authentication can not be avoided by asking for its file.
 
+- **A hidden file** (since 2.0.2), like `/.env` or `/.git/config`: any segment of its path that starts with a dot. A link to a hidden file is hidden too. Only `/.well-known` is served, without the hidden files inside it.
+
+A volume of a ConfigMap or a Secret of Kubernetes keeps its files behind hidden directories, so they are not found. To serve them, use `http_static_path_set_hidden_files ()` in a directory that only has that volume.
+
 ### What is served
 
-**Everything else in the directory.** cerver does not hide any file by its name: `.env`, `.git/config` or `backup.sql` are served like the others. Use a directory that only has what is public, and never the one of the project.
+**Everything else in the directory.** cerver only hides the names that start with a dot: `backup.sql` or `config.json` are served like the others. Use a directory that only has what is public, and never the one of the project.
 
 A symbolic link that stays inside the directory is served.
 
@@ -157,7 +192,7 @@ The same file can be in more than one directory, or have several names with a ha
 
 ### In production
 
-A proxy like nginx serves files with more features: ranges, compression and caches. The static paths are for a small site, or for an application that has to be only one program.
+The static paths are for a small site, or for an application that has to be only one program. Behind a balancer with many replicas, the same file has another entity tag in each one: a client that changes of replica downloads it again, and does not resume a download.
 
 ## Reference
 
@@ -209,6 +244,30 @@ void http_static_path_set_authentication_handler (
 ```
 
 Sets the function that authenticates the requests, with `HTTP_ROUTE_AUTH_TYPE_CUSTOM`. It returns 0 when the request can continue and 1 when it can not.
+
+#### `http_static_path_set_hidden_files ()`
+
+``` c
+void http_static_path_set_hidden_files (HttpStaticPath *static_path, const bool hidden_files);
+```
+
+Sets whether the hidden files of a directory are served. The default is `false`. Since 2.0.2.
+
+#### `http_static_path_set_cache_control ()`
+
+``` c
+u8 http_static_path_set_cache_control (HttpStaticPath *static_path, const char *cache_control);
+```
+
+Sets the `Cache-Control` of the files of a directory. There is none by default. The value is copied, and `NULL` removes it. Returns 0, or 1 for a `NULL` static path, a value that is empty, has a control character or does not fit in 256 bytes, or without memory: then the one that it had stays. Since 2.0.4.
+
+#### `http_static_path_set_precompressed ()`
+
+``` c
+void http_static_path_set_precompressed (HttpStaticPath *static_path, const bool precompressed);
+```
+
+Sets whether a request that accepts gzip gets the file with `.gz` at the end of its name. The default is `false`. A `.gz` that does not exist, that is older than its original, or that would not be served by itself is not used, and a `.gz` alone does not serve its original. Since 2.0.4.
 
 ## See also
 

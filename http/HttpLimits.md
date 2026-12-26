@@ -147,6 +147,42 @@ They have a limit too, 16384 bytes. A header that does not fit is not added, and
 
 Each request takes a thread of the pool, and the others wait in its queue. The threads, the queue and what happens when it is full are settings of the cerver: `cerver_set_thpool_n_threads ()`, `cerver_set_thpool_queue_size ()` and `cerver_set_overload_policy ()`, see [[Cerver]].
 
+### Limits for each client
+
+A **limiter** (since 2.0.2) says how many requests each client can do, and how many can be handled at the same time. It is for the whole cerver, for a group or for a route:
+
+<!-- check: top -->
+``` c
+static void limiters_add (HttpCerver *http_cerver, HttpGroup *images) {
+
+	// each client has 5 requests per second, and up to 10 at once
+	HttpLimiter *clients = http_cerver_limiter_create (http_cerver, "clients");
+	http_limiter_set_rate (clients, 5, 1000, 10);
+	http_cerver_set_limiter (http_cerver, clients);
+
+	// only 2 images at the same time, from all the clients
+	HttpLimiter *heavy = http_cerver_limiter_create (http_cerver, "images");
+	http_limiter_set_max_concurrent (heavy, 2);
+	http_group_set_limiter (images, heavy);
+
+}
+```
+
+| Limit | Answer | When it is checked |
+|---|---|---|
+| The rate of a client | 429 with `Retry-After` | Before the authentication |
+| The requests at the same time | 503 with `Retry-After` | After the authentication, and before the body |
+
+- The limiter of the cerver is checked first, then the one of the route. A route takes the one of its group, unless it has its own.
+- The routes that share a limiter share its counters.
+- A client is its address, and in IPv6 its network, the first 64 bits. **Behind a proxy set the trusted proxies** (see [[HttpSecurity]]): without them every client has the address of the proxy, and one of them can use the limit of all.
+- With `http_limiter_set_key ()` a client is what your function says, like the key of an API. It runs before the authentication, so what it reads is not verified yet.
+- The one of the cerver also counts the static files and the paths without a route. The admin routes and `OPTIONS` have no limits.
+- Each process has its own: with two replicas, a client gets twice the requests.
+- A slow upload keeps its place while its body arrives: use a short request timeout with a max of requests at the same time.
+
+A limiter does not replace the times of above nor a pool with enough threads.
+
 The [[metrics|HttpAdmin]] count the requests that passed a limit and the ones that were late.
 
 ## Reference
@@ -272,6 +308,63 @@ void http_cerver_set_send_timeout_milliseconds (
 ```
 
 Sets the most milliseconds that a response takes to be sent, with its files. Each piece of a stream has its own. The default is 0, that uses the one of `cerver_set_send_timeout ()`.
+
+### Limiters
+
+Since 2.0.2. The setters ignore a `NULL`.
+
+#### `http_cerver_limiter_create ()`
+
+``` c
+HttpLimiter *http_cerver_limiter_create (HttpCerver *http_cerver, const char *name);
+```
+
+Creates a limiter without limits. The name is for the log and the metrics. The cerver releases it. Returns `NULL` for a `NULL` argument, an empty or a repeated name, or without memory.
+
+#### `http_limiter_set_rate ()`
+
+``` c
+void http_limiter_set_rate (
+	HttpLimiter *limiter,
+	const unsigned int requests, const unsigned int milliseconds, const unsigned int burst
+);
+```
+
+Sets how many requests each client can do in a time, and how many of them at once. They come back one by one: with 20 in 1000 milliseconds, one every 50. A 0 in the first two removes the limit, and a burst of 0 is 1.
+
+#### `http_limiter_set_max_concurrent ()`
+
+``` c
+void http_limiter_set_max_concurrent (HttpLimiter *limiter, const unsigned int max_concurrent);
+```
+
+Sets how many requests are handled at the same time, of all the clients. The default is 0, without a limit.
+
+#### `http_limiter_set_max_clients ()`
+
+``` c
+void http_limiter_set_max_clients (HttpLimiter *limiter, const unsigned int max_clients);
+```
+
+Sets how many clients are remembered, with around 21 bytes for each one. The default is 65536, and 0 sets it. With more clients, the ones that would be free the soonest are forgotten and start again.
+
+#### `http_limiter_set_key ()`
+
+``` c
+void http_limiter_set_key (HttpLimiter *limiter, const HttpLimiterKey key);
+```
+
+Sets the function that writes the key of a client, `size_t key (const HttpReceive *, const HttpRequest *, char *key)`, in a buffer of `HTTP_LIMITER_KEY_SIZE` (128) bytes. It returns its length, or 0 to not limit the rate of that request. It runs in many threads at the same time. `NULL` uses the address.
+
+#### `http_cerver_set_limiter ()`, `http_group_set_limiter ()`, `http_endpoint_set_limiter ()`
+
+``` c
+void http_cerver_set_limiter (HttpCerver *http_cerver, HttpLimiter *limiter);
+void http_group_set_limiter (HttpGroup *group, HttpLimiter *limiter);
+void http_endpoint_set_limiter (HttpEndpoint *endpoint, HttpLimiter *limiter);
+```
+
+Set the limiter of every request, of a group with its subgroups, or of one endpoint, that replaces the one of its group. It is a limiter of the same cerver, and `NULL` is none.
 
 ### Responses and clients
 

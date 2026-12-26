@@ -598,7 +598,15 @@ Returns its length.
 u32 http_multi_part_get_total_wrote (const MultiPart *multi_part);
 ```
 
-Returns the bytes of the saved file.
+Returns the bytes of the saved file, up to 4294967295: for a file of more than 4 GB use the next one.
+
+#### `http_multi_part_get_saved_size ()`
+
+``` c
+u64 http_multi_part_get_saved_size (const MultiPart *multi_part);
+```
+
+Returns the bytes of the saved file, also when they are more than 4 GB. Since 2.0.1.
 
 #### `http_multi_part_get_n_reads ()`
 
@@ -624,7 +632,7 @@ Returns the `errno` of a file that could not be saved, 0 for a complete one. A h
 unsigned int http_multi_part_move_file (MultiPart *mpart, const char *destination_path);
 ```
 
-Moves the saved file to a path, or inside it when it is a directory, also between file systems. **A file that already has that path is replaced**, so do not build it with a name of the client. Returns 0, or 1 on error.
+Moves the saved file to a path, or inside it when it is a directory, also between file systems. **A file that already has that path is replaced**, so do not build it with a name of the client. A file is moved only once: the next call returns 1 (since 2.0.1). Returns 0, or 1 on error.
 
 #### `http_multi_part_move_file_generate_destination ()`
 
