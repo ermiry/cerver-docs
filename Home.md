@@ -1,6 +1,6 @@
 # Cerver Documentation
 
-Ermiry's Cerver Framework official documentation, for **cerver 2.0**: the core and its HTTP server.
+Ermiry's Cerver Framework official documentation, for **cerver 2.0**: the core and its HTTP server. What a later release added has its version, like "since 2.0.2".
 
 Cerver is a framework to build fast and reliable servers in C, also usable from C++. It is a single shared library, `libcerver.so`, that depends on pthreads and OpenSSL, with what a server needs out of the box: TCP and UDP sockets in IPv4 and IPv6, the packets of its own protocol, handlers and threads, authentication and sessions, admins, a load balancer, file transfers, game lobbies, an HTTP server with routes, JWT authentication, uploads and JSON, and the collections and utilities that all of them are built with.
 
@@ -36,7 +36,7 @@ Cerver is a framework to build fast and reliable servers in C, also usable from 
 | [[Examples]] | The examples of the repository and what each one shows |
 | [[Testing]] | The unit, integration and fuzz tests, and the sanitizers |
 | [[Performance]] | Allocations, recycling, caches, buffer sizes and the limits of each handler type |
-| [[Migration]] | The changes from cerver 1.7 to 1.8, 1.8.1, 1.8.2, 1.9, 1.9.5, 1.9.6, 1.9.10 and 2.0 |
+| [[Migration]] | The changes from cerver 1.7 to 1.8, 1.8.1, 1.8.2, 1.9, 1.9.5, 1.9.6, 1.9.10, and 2.0 to 2.0.5 |
 | [[Troubleshooting]] | Common problems and how to solve them |
 
 ## Versions

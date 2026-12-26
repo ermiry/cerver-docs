@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, and from 1.9 to 2.0. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, and between the releases of the 2.0. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
@@ -190,6 +190,50 @@ The 2.0 is the core of the 1.9 plus an HTTP server. The core keeps its headers, 
 ### On the wire
 
 - The packets of the cerver protocol do not change: a client of the 1.9.10 talks with a cerver of the 2.0, and the other way around.
+
+## From 2.0 to 2.0.1
+
+An application builds without changes.
+
+- **An upload to a files cerver has a minimum rate,** 1024 bytes per second. Check it with slow clients, see [[Files]].
+- **A form with only its last boundary is an empty form,** and its handler runs. It was a 400: check that the parts that you need are there.
+- **A saved file is moved only once.** The next call returns 1.
+- **`cerver_start ()` returns 1 again after a start that failed.** Create another cerver to try again.
+- **`client_drop ()` in an UDP cerver does not wait,** and the `delete_data` of the client runs later in another thread. It also takes a player without connections out of its lobby.
+- **The data of a game is released after its packet handlers return,** so `lobby_teardown ()` can return before it.
+- **A lobby whose poll fails ends,** and its players go back to the cerver.
+
+## From 2.0.1 to 2.0.2
+
+- **The static paths do not serve hidden files,** like `/.env`. The volumes of a ConfigMap or a Secret of Kubernetes need `http_static_path_set_hidden_files ()`, see [[Static]].
+- **`HttpCerver`, `HttpReceive`, `HttpRoute`, `HttpRouteSettings` and `HttpStaticPath` have new fields.** Build again an application that reads them.
+- **A request without memory for its route gets a 500,** and not the answer of a path without a route.
+- **The files of a request that its authentication handler rejects are removed,** also when the handler sends its own response.
+
+## From 2.0.2 to 2.0.3
+
+An application does not need to be built again.
+
+- **`client_disconnect ()` works with a client that the cerver accepted,** and does not wait. Do not use the client after it.
+- **`client_broadcast_to_all_avl ()` only sends to a node of the tree of the cerver.** Use `cerver_broadcast_to_all_clients ()` to send to all.
+- **In an UDP cerver, the thread that receives the datagrams ends the connections:** `client_connection_drop ()` returns before the connection is deleted, and `client_connection_remove ()` and `client_connection_unregister ()` return 1. The player of a client leaves its lobby with its last connection.
+
+## From 2.0.3 to 2.0.4
+
+- **The entity tag of every file changes,** so each client downloads each file again once. With many replicas, the same file has another one in each.
+- **A file answers a `Range` with a 206 or a 416.** It was a 200 with the whole file, see [[Responses]].
+- **`HttpCerver`, `HttpRequest` and `HttpStaticPath` have new fields at their end.** Build again an application that declares one by value, copies it whole or uses its `sizeof`.
+- **An HTTP cerver that was created without memory for its routes does not start.** Before, it started without them.
+- **`libcerver.so` has a `SONAME`.** An application that is linked with the path of the file needs the library in the paths of the loader when it is built again.
+
+## From 2.0.4 to 2.0.5
+
+Build again only an application that uses the `sizeof` of a `Connection`, or that has a `Connection` or a `Client` by value.
+
+- **A handler with its own thread can use the client and the connection of its packet until the packet is deleted,** also when they ended before. Nothing is sent to a connection that ended.
+- **The `delete_data` of a client can run in the thread of a handler,** after the event of its end.
+- **The packets that wait for a handler are deleted when it stops,** without being handled.
+- **In an UDP cerver, `cerver_set_check_packets ()` and `cerver_set_on_hold_check_packets ()` check the version of each datagram.** Both are off by default. A datagram without the token of an authenticated client is dropped, and does not count as one of its bad packets.
 
 ## See also
 
