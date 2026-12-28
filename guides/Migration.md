@@ -261,6 +261,11 @@ The protocol of cerver does not change. The structs do, and some names too, so *
 
 **An application in Python needs pycerver 1.2b-37 or a newer one.** pycerver 1.1 is only for the 2.0.
 
+**A slow download can be cut.** Check the error of each download in the client: one that ended with an error is not complete.
+
+- **All the sends of a response share the send timeout,** 32 seconds by default, like in the 2.0. A download that takes longer is cut with an error even if its client is still reading, like 60 MB at 1 MB/s, and with HTTP/2 a smaller one is enough, like 8 MB at 200 KB/s. Set a time that is longer than the complete download of your slowest client, like `http_cerver_set_send_timeout_milliseconds (http_cerver, 300000)`. A client that stops reading keeps its place for that same time. A response that is sent as a stream has that time for each piece.
+- **With HTTP/2 and `CERVER_HANDLER_TYPE_THREADS`, a connection is closed after 5 seconds without a frame of its client,** even if it still reads a response that was already sent: a slow client can lose the end of 4 MB, with an error. Set a longer time, like `http_cerver_set_idle_timeout_milliseconds (http_cerver, 60000)`: an idle connection keeps its thread for that same time. With event loops it is the one of `http_cerver_set_keep_alive_timeout ()`, 128 seconds by default: with a short one, like 5 seconds, the same downloads can be cut. It can also happen when the cerver stops, when the client sends a GOAWAY or, with event loops, by the limit of connections. A longer send timeout does not change it. HTTP/2 is off by default. A fix is planned for the next version.
+
 The event loop, TLS, HTTP/2, the WebSockets and the named pools are optional: without them, a cerver works like in the 2.0 except for what this guide says.
 
 ### What changes even if nothing fails to build
