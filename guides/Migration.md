@@ -284,6 +284,11 @@ The event loop, TLS, HTTP/2, the WebSockets and the named pools are optional: wi
 - **`Connection: close` is added when a response is sent:** it is not in the header of a response that was compiled before. A response with its own `Connection` header only has that one.
 - **An endpoint of the routes tree with `HTTP_ROUTE_MODIFIER_WEB_SOCKET` needs its handlers and the GET method,** or the cerver does not start. In the 2.0 it answered 501, and a route of `http_route_create ()` still does.
 - **New warnings when a web cerver starts:** one with routes of `http_route_create ()`, and one with `CERVER_HANDLER_TYPE_THREADS`. Both still work, and they go away in a later 2.x.
+- **More methods are known, and `REQUEST_METHOD_UNDEFINED` is 255:** it was 34. The methods of the 2.0 keep their numbers, and a value like 8 is now `COPY`. Compare with the names. A binding of another language takes the values from the headers of the 2.1.
+- **`CURL` in the makefile is 0 or 1.** It was the flags of the linker: use `make CURL=1`.
+- **`http_cerver_is_ready ()` also checks the pools of the cerver,** with the requests that wait for a place. It is in `cerver/http/core/pool.h`.
+- **A value that is not in its table is `"Undefined"`** in the functions of the table below. Some returned `"NONE"`, `"None"` or their first value.
+- **In a game cerver with `CERVER_HANDLER_TYPE_POLL`, an action that waits for the next packets of a connection, in the event in which it joins a lobby, does not get them:** the lobby gets them when the actions of that event return.
 
 ### What has another name
 
@@ -300,6 +305,8 @@ The compiler finds all of these:
 | `http_receive_status_str ()` | `http_receive_status_to_string ()` |
 
 `http_parser.h` and its functions are not there anymore: the parser is private, and an absolute url is read with `http_url_parse ()`.
+
+These are not there anymore either: `http_receive_create_arena ()`, `HTTP_METHOD_MAP`, `HTTP_METHOD_NONE`, `HTTP_RESPONSE_EXTRA_HEADERS_SIZE`, `HTTP_RESPONSE_SEND_FILE_HEADER_SIZE`, `HTTP_RESPONSE_RENDER_TEXT_HEADER_SIZE` and `HTTP_RESPONSE_RENDER_JSON_HEADER_SIZE`.
 
 ### What only changes with the event loop
 
