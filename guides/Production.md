@@ -4,7 +4,7 @@ What to set before a web cerver of the 2.1 gets real clients: the mode, the time
 
 ## A complete service
 
-This one has all of it. The next sections say how to choose each value.
+This one has all of it. The next sections say how to choose each value. Its responses have 60 seconds to be sent, but a stop only waits 16: a download that is longer than that is cut when the service stops, and its client has to ask for it again.
 
 <!-- example: production full -->
 ``` c
@@ -123,7 +123,7 @@ int main (void) {
 }
 ```
 
-The exit code is 0 only when the service started and was stopped, so what runs it can tell a wrong configuration from a normal stop.
+Build it with `gcc -D_GNU_SOURCE service.c -o service -lcerver -lpthread`, see [[Building]]. The exit code is 0 only when the service started and was stopped, so what runs it can tell a wrong configuration from a normal stop.
 
 ## Which mode
 
@@ -161,7 +161,10 @@ The time of a handler is not limited: give a time to each call that it makes to 
 
 **The request timeout** is the same with what you receive: the biggest body divided by the slowest upload. With the default, a client can keep a thread for 300 seconds. Lower it when your bodies are small.
 
-**The idle timeout** is for a client that stops in the middle of a request, and 5 seconds are enough for almost all of them. Do not make it longer than the drain timeout: a client that sends nothing could keep the cerver from stopping.
+**The idle timeout** is for a client that stops in the middle of a request. In HTTP/1.1, 5 seconds are enough for almost all of them.
+
+- **With HTTP/2 and `CERVER_HANDLER_TYPE_THREADS` they are not:** a slow client can lose the end of a download, with an error. Set a longer one, like 60000 milliseconds; [[Migration]] says when it happens.
+- Keep it shorter than the drain timeout: a client that sends nothing could use all the time of the stop. So with 60 seconds also raise `cerver_set_drain_timeout ()`, and the time that [Docker waits](#stopping-and-docker).
 
 **The keep alive** has to be longer than the one of the proxy, see [below](#behind-nginx).
 
@@ -176,7 +179,13 @@ The time of a handler is not limited: give a time to each call that it makes to 
 | The WebSockets | 1024 | `http_cerver_set_web_socket_max_connections ()` |
 | The requests of each client | None | `http_cerver_set_limiter ()` |
 
-**Lower the one of the body.** A body is kept in memory until its handler ends, so the limit times the threads is the memory that the clients can make the cerver use: with the default and 16 threads, 8 GB. Set the one of your biggest normal request, and a bigger one only in the route that needs it, with `http_endpoint_set_max_body_size ()`.
+**Lower the one of the body.** A body is kept in memory until its handler ends, so the limit says how much memory the clients can make the cerver use:
+
+- **With `CERVER_HANDLER_TYPE_THREADS`,** only a connection with a thread sends its body: the limit times the threads. With the default and 16 threads they are 8 GB.
+- **With `CERVER_HANDLER_TYPE_EVENTS`,** a body arrives without a thread, so every connection can send one at the same time: the limit times the connections, and not the threads. With the limit of 1 MB of the service above and the default of 16384 connections they are 16 GB. Lower `cerver_set_max_connections ()` too.
+- **With HTTP/2,** a connection can send several bodies at the same time, and all of them take 32 MB at most by default. A bigger body that is kept in memory gets a 413, whatever its limit is.
+
+Set the one of your biggest normal request, and a bigger one only in the route that needs it, with `http_endpoint_set_max_body_size ()`.
 
 The others, and how to limit the requests of each client, are in [[HttpLimits]]. Each connection also needs a file descriptor: check `ulimit -n` where the service runs.
 
@@ -289,6 +298,7 @@ services:
 ```
 
 - **Choose the drain timeout first:** a little longer than your slowest normal request. Then `stop_grace_period` with at least 10 seconds more: 16 in the service above, and 30 here. In Kubernetes it is `terminationGracePeriodSeconds`, 30 by default.
+- **The `healthcheck` runs inside of the container,** so its image needs `curl`, or another program that can ask for `/health`.
 - **The process has to get the signal.** With `command: /usr/local/bin/service` in a script or in a shell, `SIGTERM` can go to the shell and never reach the service: use the form with brackets, and `exec` in a script.
 - Without a handler for `SIGTERM` the process ends at once, or never when it is the first one of its container. The service above has it.
 - A drain timeout of 0 waits forever. Do not use it with something that kills the process.
