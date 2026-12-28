@@ -37,6 +37,7 @@ worker_set_delete_data (worker, free);
 (void) worker_start (worker);
 (void) worker_push_job (worker, image_request);
 
+// it waits for the job that runs, and the ones that are still in the queue do not run
 (void) worker_end (worker);
 worker_delete (worker);
 ```

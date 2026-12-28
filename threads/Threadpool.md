@@ -27,9 +27,10 @@ A pool counts its jobs (total, completed, rejected, dropped, the times that a ca
 ## Usage
 
 ``` c
+// the pool does not release the arguments: the work does, or the reject when it does not run
 static void my_work (void *args) {
 
-	(void) args;
+	free (args);
 
 }
 

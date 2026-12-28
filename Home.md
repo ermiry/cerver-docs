@@ -13,6 +13,7 @@ Cerver is a framework to build fast and reliable servers in C, also usable from 
 | [[Concepts]] | Cervers, clients, connections, packets, handlers and events, and the rules of memory and threads |
 | [[Lifecycle]] | From `cerver_init ()` to `cerver_end ()`: create, configure, start, shutdown, drain and teardown |
 | [[Configuration]] | Every setter of a cerver and a connection, with its default |
+| [[Production]] | What to set before a web cerver of the 2.1 gets real clients: mode, times, limits, TLS, nginx, Docker and metrics |
 
 ## Reference
 

@@ -18,7 +18,7 @@ Common problems and how to solve them.
 
 **`handler type has NOT been configured`.** A TCP cerver needs `cerver_set_handler_type ()` with `CERVER_HANDLER_TYPE_POLL` or `CERVER_HANDLER_TYPE_THREADS`.
 
-**`Failed to bind cerver socket`.** The port is in use, or it was just released: stop the other process, or use `cerver_set_reusable_address_flags (cerver, true)` to bind right after a restart. Ports below 1024 need privileges.
+**`Failed to bind cerver socket`.** The port is in use, or it was just released: stop the other process, or use `cerver_set_reusable_address_flags (cerver, true)` to bind right after a restart. Without it the port can stay in use for a minute after the process ended, with `Address already in use`, and the clients keep trying during that time. Ports below 1024 need privileges.
 
 **A UDP cerver with admins fails to start.** A UDP cerver can not have admins (see [[UDP]]).
 
@@ -30,7 +30,7 @@ Common problems and how to solve them.
 
 **The client connects but never authenticates.** It needs its auth data before it connects (`connection_set_auth_data ()`); without it the connection stays on hold until the on hold timeout drops it (see [[Auth]]).
 
-**A client keeps trying and fails after a minute.** The connection retries during its max sleep (60 seconds by default) with a backoff; lower it with `connection_set_max_sleep ()`, or check that the address and the family are right. A host name resolves to IPv4 and IPv6 addresses: an IPv4 only cerver refuses the IPv6 ones, and the client tries the next one.
+**A client keeps trying and fails after a minute.** The connection retries during its max sleep (60 seconds by default) with a backoff; lower it with `connection_set_max_sleep ()`, or check that the address and the family are right. It looks like it is stuck, because `client_connect_and_start ()` does not return until then, and the reason can be in the other side: a cerver that did not start because its port was just released, see [Starting](#starting). A host name resolves to IPv4 and IPv6 addresses: an IPv4 only cerver refuses the IPv6 ones, and the client tries the next one.
 
 **Connections are refused under load.** With threads, the thpool and its queue are full and the policy is `CERVER_OVERLOAD_POLICY_REJECT`, or with poll the array reached its max (`cerver_set_poll_fds ()`). See `total_rejected_connections` in the stats.
 

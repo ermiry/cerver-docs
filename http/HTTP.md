@@ -425,7 +425,7 @@ The [[metrics|HttpAdmin]] count the clients that left by the stage of their requ
 const char *http_stage_string (const HttpStage stage);
 ```
 
-Returns the name of a stage, like `"Request Line"`.
+Returns the name of a stage, like `"Request Line"`. In the 2.1 its name is `http_stage_to_string ()`.
 
 #### `http_stage_label ()`
 
@@ -441,7 +441,7 @@ Returns the label of a stage in the metrics, like `"request_line"`.
 const char *http_abort_reason_string (const HttpAbortReason reason);
 ```
 
-Returns the name of how a client left: `"Closed"` or `"Reset"`.
+Returns the name of how a client left: `"Closed"` or `"Reset"`. In the 2.1 its name is `http_abort_reason_to_string ()`.
 
 #### `http_abort_reason_label ()`
 
@@ -457,7 +457,7 @@ Returns its label in the metrics: `"closed"` or `"reset"`.
 const char *http_client_state_string (const HttpClientState state);
 ```
 
-Returns the name of a client state, like `"Connected"`.
+Returns the name of a client state, like `"Connected"`. In the 2.1 its name is `http_client_state_to_string ()`.
 
 #### `http_receive_status_str ()`
 
@@ -465,7 +465,7 @@ Returns the name of a client state, like `"Connected"`.
 const char *http_receive_status_str (const HttpReceiveStatus status);
 ```
 
-Returns the name of how a request ended, an `HttpReceiveStatus`, like `"Completed"` or `"Timeout"`.
+Returns the name of how a request ended, an `HttpReceiveStatus`, like `"Completed"` or `"Timeout"`. In the 2.1 its name is `http_receive_status_to_string ()`.
 
 ## See also
 

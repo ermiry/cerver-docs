@@ -341,7 +341,7 @@ Returns `true` when an address is a trusted proxy of a cerver.
 const char *http_trusted_proxies_string (const HttpTrustedProxies trusted_proxies);
 ```
 
-Returns the name of a setting: `"None"`, `"List"`, `"Private"` or `"All"`. A value that is not a setting gives `"None"`.
+Returns the name of a setting: `"None"`, `"List"`, `"Private"` or `"All"`. A value that is not a setting gives `"None"`. In the 2.1 its name is `http_trusted_proxies_to_string ()`.
 
 #### `http_trusted_proxies_description ()`
 
