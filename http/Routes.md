@@ -284,7 +284,7 @@ Use the groups in new code.
 
 ## Reference
 
-The functions that register are called before `cerver_start ()`. The setters ignore a `NULL` cerver, group, endpoint or route. The setters of the authentication are in [[HttpAuth]].
+The functions that register are called before `cerver_start ()`. The setters ignore a `NULL` cerver, group, endpoint or route. The setters of the authentication are in [[HttpAuth]]. The type `RequestMethod` is `HttpRequestMethod` in the 2.1.
 
 ### The cerver
 

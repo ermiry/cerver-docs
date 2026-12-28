@@ -242,6 +242,8 @@ static void session_handler (
 
 ### The request
 
+The type `RequestMethod` is `HttpRequestMethod` in the 2.1.
+
 #### `http_request_get_method ()`
 
 ``` c
@@ -402,7 +404,7 @@ Returns `true` when the `Content-Type` is `application/json`, compared without c
 const char *http_header_string (const http_header header);
 ```
 
-Returns the name of a header, like `"Content-Type"`. A value out of the table has the one of `HTTP_HEADER_UNDEFINED`.
+Returns the name of a header, like `"Content-Type"`. A value out of the table has the one of `HTTP_HEADER_UNDEFINED`. In the 2.1 its name is `http_header_to_string ()`.
 
 #### `http_header_description ()`
 
@@ -557,7 +559,7 @@ Prints a range.
 const char *http_range_type_string (const RangeType range_type);
 ```
 
-Returns the name of a type of range, like `"Suffix"`.
+Returns the name of a type of range, like `"Suffix"`. In the 2.1 its name is `http_range_type_to_string ()`.
 
 ### Methods
 
@@ -567,7 +569,7 @@ Returns the name of a type of range, like `"Suffix"`.
 const char *http_request_method_str (const RequestMethod request_method);
 ```
 
-Returns the name of a method that a route can have, like `"GET"`: `DELETE`, `GET`, `HEAD`, `POST`, `PUT`, `CONNECT`, `OPTIONS`, `TRACE` or `PATCH`.
+Returns the name of a method that a route can have, like `"GET"`: `DELETE`, `GET`, `HEAD`, `POST`, `PUT`, `CONNECT`, `OPTIONS`, `TRACE` or `PATCH`. In the 2.1 its name is `http_request_method_to_string ()`.
 
 #### `http_request_method_is_valid ()`
 
@@ -583,7 +585,7 @@ Returns `true` when a value is one of those methods.
 const char *http_method_str (const enum http_method m);
 ```
 
-Returns the name of any method that the parser knows, also the ones of WebDAV and others that a route can not have. `"NONE"` for a value out of the table.
+Returns the name of any method that the parser knows, also the ones of WebDAV and others that a route can not have. `"NONE"` for a value out of the table. In the 2.1 its name is `http_request_method_to_string ()`.
 
 ### Content types
 

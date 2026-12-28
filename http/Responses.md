@@ -1003,7 +1003,7 @@ Reads a date in that same format. Returns `false` for any other. It does not che
 const char *http_status_string (const http_status status);
 ```
 
-Returns the phrase of a status, like `"Not Found"`. `"Undefined"` for one that is not in the table.
+Returns the phrase of a status, like `"Not Found"`. `"Undefined"` for one that is not in the table. In the 2.1 its name is `http_status_to_string ()`.
 
 #### `http_headers_buffer_find ()`
 
