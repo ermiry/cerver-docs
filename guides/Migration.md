@@ -235,6 +235,22 @@ Build again only an application that uses the `sizeof` of a `Connection`, or tha
 - **The packets that wait for a handler are deleted when it stops,** without being handled.
 - **In an UDP cerver, `cerver_set_check_packets ()` and `cerver_set_on_hold_check_packets ()` check the version of each datagram.** Both are off by default. A datagram without the token of an authenticated client is dropped, and does not count as one of its bad packets.
 
+## From 2.0.5 to 2.0.11
+
+An application does not need to be built again: no function of the API changes, and the new fields are in places that were empty. The 2.1 has all of these changes too.
+
+- **A strong `ETag` of the application is sent as a weak one, `W/"abc"`, when cerver compresses the body** (2.0.11). `If-None-Match` works with both. `If-Match` and `If-Range` do not match a weak one: do not compress the endpoints that need them.
+- **A response with its own `Vary` can get a second `Vary` line** (2.0.11), with `Accept-Encoding` when its endpoint compresses and `Origin` when it has CORS. Read all of its lines.
+- **`cerver_teardown ()` in a handler of the packets or of the admins does not release the memory of the cerver** (2.0.11). Call `cerver_shutdown ()` there, and `cerver_teardown ()` in another thread.
+- **`cerver_teardown ()` gives its clients one second, for all of them, to take the packet that tells them about it** (2.0.11). One that does not read can end without it.
+- **`client_connection_stop ()` and `client_connection_close ()` do not close at once the socket of a connection with an update thread** (2.0.11): that thread closes it. `client_connect ()` waits up to 5 seconds for it, and returns 1 when a handler still runs there.
+- **A files cerver behind a load balancer answers the requests of files with an error** (2.0.11), `CERVER_ERROR_GET_FILE` or `CERVER_ERROR_SEND_FILE`.
+- **The handlers of a client keep their thread until its teardown** (2.0.10), also while it has no connections. `client_delete ()` waits for them.
+- **A web cerver that stops does not wait forever for a slow client** (2.0.8 and 2.0.9). In the last second of its grace, 3 seconds after the drain timeout, it cancels the responses that are not being read, `http_response_stream_write ()` returns 1 also with a client that reads, and a request that is not complete gets a 408. Return from the handler when a piece fails. With a drain timeout of 0 nothing is cancelled.
+- **A response with a status 1xx, 204 or 304 is sent without its body** (2.0.8), with a warning in the log. Use another status to send a body.
+- **`client_teardown ()` returns 1 in the event of the end of a connection that the same thread ends** (2.0.7). Use `client_teardown_async ()` there.
+- **A client that asks to send a file with a bad header loses its connection** (2.0.6), after its `CERVER_ERROR_SEND_FILE`.
+
 ## From 2.0 to 2.1
 
 The protocol of cerver does not change. The structs do, and some names too, so **every program is built again**, with its shared libraries and its bindings. `libcerver.so` keeps its name: a program that was built with the 2.0 starts with the library of the 2.1 without an error, and then fails. Change the headers and the library together.
@@ -244,6 +260,11 @@ The protocol of cerver does not change. The structs do, and some names too, so *
 **The 2.1 has every fix of the 2.0.11.**
 
 **An application in Python needs pycerver 1.2b-37 or a newer one.** pycerver 1.1 is only for the 2.0.
+
+**A slow download can be cut.** Check the error of each download in the client: one that ended with an error is not complete.
+
+- **All the sends of a response share the send timeout,** 32 seconds by default, like in the 2.0. A download that takes longer is cut with an error even if its client is still reading, like 60 MB at 1 MB/s, and with HTTP/2 a smaller one is enough, like 8 MB at 200 KB/s. Set a time that is longer than the complete download of your slowest client, like `http_cerver_set_send_timeout_milliseconds (http_cerver, 300000)`. A client that stops reading keeps its place for that same time. A response that is sent as a stream has that time for each piece.
+- **With HTTP/2 and `CERVER_HANDLER_TYPE_THREADS`, a connection is closed after 5 seconds without a frame of its client,** even if it still reads a response that was already sent: a slow client can lose the end of 4 MB, with an error. Set a longer time, like `http_cerver_set_idle_timeout_milliseconds (http_cerver, 60000)`: an idle connection keeps its thread for that same time. With event loops it is the one of `http_cerver_set_keep_alive_timeout ()`, 128 seconds by default: with a short one, like 5 seconds, the same downloads can be cut. It can also happen when the cerver stops, when the client sends a GOAWAY or, with event loops, by the limit of connections. A longer send timeout does not change it. HTTP/2 is off by default. A fix is planned for the next version.
 
 The event loop, TLS, HTTP/2, the WebSockets and the named pools are optional: without them, a cerver works like in the 2.0 except for what this guide says.
 
@@ -268,6 +289,11 @@ The event loop, TLS, HTTP/2, the WebSockets and the named pools are optional: wi
 - **`Connection: close` is added when a response is sent:** it is not in the header of a response that was compiled before. A response with its own `Connection` header only has that one.
 - **An endpoint of the routes tree with `HTTP_ROUTE_MODIFIER_WEB_SOCKET` needs its handlers and the GET method,** or the cerver does not start. In the 2.0 it answered 501, and a route of `http_route_create ()` still does.
 - **New warnings when a web cerver starts:** one with routes of `http_route_create ()`, and one with `CERVER_HANDLER_TYPE_THREADS`. Both still work, and they go away in a later 2.x.
+- **More methods are known, and `REQUEST_METHOD_UNDEFINED` is 255:** it was 34. The methods of the 2.0 keep their numbers, and a value like 8 is now `COPY`. Compare with the names. A binding of another language takes the values from the headers of the 2.1.
+- **`CURL` in the makefile is 0 or 1.** It was the flags of the linker: use `make CURL=1`.
+- **`http_cerver_is_ready ()` also checks the pools of the cerver,** with the requests that wait for a place. It is in `cerver/http/core/pool.h`.
+- **A value that is not in its table is `"Undefined"`** in the functions of the table below. Some returned `"NONE"`, `"None"` or their first value.
+- **In a game cerver with `CERVER_HANDLER_TYPE_POLL`, an action that waits for the next packets of a connection, in the event in which it joins a lobby, does not get them:** the lobby gets them when the actions of that event return.
 
 ### What has another name
 
@@ -284,6 +310,8 @@ The compiler finds all of these:
 | `http_receive_status_str ()` | `http_receive_status_to_string ()` |
 
 `http_parser.h` and its functions are not there anymore: the parser is private, and an absolute url is read with `http_url_parse ()`.
+
+These are not there anymore either: `http_receive_create_arena ()`, `HTTP_METHOD_MAP`, `HTTP_METHOD_NONE`, `HTTP_RESPONSE_EXTRA_HEADERS_SIZE`, `HTTP_RESPONSE_SEND_FILE_HEADER_SIZE`, `HTTP_RESPONSE_RENDER_TEXT_HEADER_SIZE` and `HTTP_RESPONSE_RENDER_JSON_HEADER_SIZE`.
 
 ### What only changes with the event loop
 

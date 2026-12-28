@@ -36,7 +36,7 @@ Cerver is a framework to build fast and reliable servers in C, also usable from 
 | [[Examples]] | The examples of the repository and what each one shows |
 | [[Testing]] | The unit, integration and fuzz tests, and the sanitizers |
 | [[Performance]] | Allocations, recycling, caches, buffer sizes and the limits of each handler type |
-| [[Migration]] | The changes from cerver 1.7 to 1.8, 1.8.1, 1.8.2, 1.9, 1.9.5, 1.9.6, 1.9.10, 2.0 to 2.0.5, and 2.0 to 2.1 |
+| [[Migration]] | The changes from cerver 1.7 to 1.8, 1.8.1, 1.8.2, 1.9, 1.9.5, 1.9.6, 1.9.10, 2.0 to 2.0.11, and 2.0 to 2.1 |
 | [[Troubleshooting]] | Common problems and how to solve them |
 
 ## Versions
