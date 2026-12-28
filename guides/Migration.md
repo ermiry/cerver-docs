@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, and between the releases of the 2.0. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, between the releases of the 2.0, and from 2.0 to 2.1. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
@@ -234,6 +234,75 @@ Build again only an application that uses the `sizeof` of a `Connection`, or tha
 - **The `delete_data` of a client can run in the thread of a handler,** after the event of its end.
 - **The packets that wait for a handler are deleted when it stops,** without being handled.
 - **In an UDP cerver, `cerver_set_check_packets ()` and `cerver_set_on_hold_check_packets ()` check the version of each datagram.** Both are off by default. A datagram without the token of an authenticated client is dropped, and does not count as one of its bad packets.
+
+## From 2.0 to 2.1
+
+The protocol of cerver does not change. The structs do, and some names too, so **every program is built again**, with its shared libraries and its bindings. `libcerver.so` keeps its name: a program that was built with the 2.0 starts with the library of the 2.1 without an error, and then fails. Change the headers and the library together.
+
+**The library of the images of cerver needs libcurl.** An image that copies `libcerver.so` from one of them has to install it, like `libcurl4` in Debian, or the program does not start. A library that is built without `CURL=1` does not need it.
+
+**The 2.1 has every fix of the 2.0.11.**
+
+**An application in Python needs pycerver 1.2b-37 or a newer one.** pycerver 1.1 is only for the 2.0.
+
+The event loop, TLS, HTTP/2, the WebSockets and the named pools are optional: without them, a cerver works like in the 2.0 except for what this guide says.
+
+### What changes even if nothing fails to build
+
+- **The params of a query and the values of a form are read with their getters.** The fields `query_params` and `body_values` of a `HttpRequest` are `NULL` until a getter creates them. This still compiles, with a warning of the compiler, but finds nothing:
+
+  ``` c
+  // 2.0
+  const String *name = http_query_pairs_get_value (request->body_values, "name");
+
+  // 2.0 and 2.1
+  const String *name = http_request_body_get_value (request, "name");
+  const String *page = http_request_query_params_get_value (request, "page");
+  ```
+
+  The warning is `-Wdeprecated-declarations`, and with `-Werror` it stops the build. A binding that is not compiled does not get it: look for the fields with `grep -rnE -- '->(body_values|query_params)'`.
+  The lists of `http_request_get_body_values ()` and `http_request_get_query_params ()` are `NULL` when there are no pairs. They were empty: check them before `dlist_start ()`.
+- **A status or a header that changes after a response was compiled is sent.** It was ignored, also in the responses of `http_response_json_* ()`. Do not keep `HttpResponse::header` or `res` after a change.
+- **The parser is stricter.** A line that ends without its CR, a header that continues in the next line or a chunk with spaces after its size are answered with a 400. `http_cerver_set_parser_lenient ()` accepts them again, but each of its flags can open the cerver to request smuggling: fix the client if you can. A version that is not HTTP/1.x gets a 505 or a 400.
+- **A limit of 0 is the default limit** in `http_cerver_set_max_url_size ()` and `http_cerver_set_max_header_size ()`. In the 2.0 it removed the limit, and only the 80 KB of the parser were left.
+- **`Connection: close` is added when a response is sent:** it is not in the header of a response that was compiled before. A response with its own `Connection` header only has that one.
+- **An endpoint of the routes tree with `HTTP_ROUTE_MODIFIER_WEB_SOCKET` needs its handlers and the GET method,** or the cerver does not start. In the 2.0 it answered 501, and a route of `http_route_create ()` still does.
+- **New warnings when a web cerver starts:** one with routes of `http_route_create ()`, and one with `CERVER_HANDLER_TYPE_THREADS`. Both still work, and they go away in a later 2.x.
+
+### What has another name
+
+The compiler finds all of these:
+
+| 2.0 | 2.1 |
+|---|---|
+| `RequestMethod` | `HttpRequestMethod` |
+| `http_method_str ()`, `http_request_method_str ()` | `http_request_method_to_string ()` |
+| `HTTP_METHOD_GET`, ... | `REQUEST_METHOD_GET`, ... |
+| `http_status_string ()`, `http_header_string ()`, `http_stage_string ()` | `http_status_to_string ()`, `http_header_to_string ()`, `http_stage_to_string ()` |
+| `http_abort_reason_string ()`, `http_client_state_string ()` | `http_abort_reason_to_string ()`, `http_client_state_to_string ()` |
+| `http_range_type_string ()`, `http_trusted_proxies_string ()` | `http_range_type_to_string ()`, `http_trusted_proxies_to_string ()` |
+| `http_receive_status_str ()` | `http_receive_status_to_string ()` |
+
+`http_parser.h` and its functions are not there anymore: the parser is private, and an absolute url is read with `http_url_parse ()`.
+
+### What only changes with the event loop
+
+**The event loop is optional and off by default.** It passed every test of the project, but it has not run for days with real applications yet. Try it first with a copy of your traffic:
+
+``` c
+cerver_set_handler_type (cerver, CERVER_HANDLER_TYPE_EVENTS);
+```
+
+- It is only for a cerver of type `CERVER_TYPE_WEB`.
+- **The connections are kept after a response.** A client that reads until the connection ends has to use the `Content-Length` or to send `Connection: close`. `http_cerver_set_keep_alive (http_cerver, false)` closes them like before.
+- **Behind a proxy that keeps its connections,** the cerver has to wait longer than the proxy: `http_cerver_set_keep_alive_timeout ()`, 128 seconds by default.
+- **Some methods of the application run in the thread of the loop, and must not wait:** the `decode_data` of a route with a Bearer token and the generators of the names of the uploads. The handlers and the custom authentication still run in the pool.
+- A request without a free thread waits up to 32 seconds and gets a 503 (`cerver_set_overload_wait_timeout ()`), and a cerver with 16384 connections closes the one that has been idle for longer to accept another, or stops accepting when none is idle (`cerver_set_max_connections ()`).
+
+### To go back
+
+- **From the event loop:** set `CERVER_HANDLER_TYPE_THREADS` again. Nothing else changes.
+- **From the 2.1:** build again with the headers and the library of the last 2.0, from its image or from the branch `http-2.0`. Code that uses the getters works in both; the names of the table are the ones of each version.
 
 ## See also
 
