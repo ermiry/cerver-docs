@@ -183,7 +183,7 @@ The time of a handler is not limited: give a time to each call that it makes to 
 
 - **With `CERVER_HANDLER_TYPE_THREADS`,** only a connection with a thread sends its body: the limit times the threads. With the default and 16 threads they are 8 GB.
 - **With `CERVER_HANDLER_TYPE_EVENTS`,** a body arrives without a thread, so every connection can send one at the same time: the limit times the connections, and not the threads. With the limit of 1 MB of the service above and the default of 16384 connections they are 16 GB. Lower `cerver_set_max_connections ()` too.
-- **With HTTP/2,** a connection can send several bodies at the same time, and all of them take 32 MB at most by default. A bigger body that is kept in memory gets a 413, whatever its limit is.
+- **With HTTP/2,** a connection can send several bodies at the same time. By default they take about 32 MB, and the oldest one can still go on to its end, so count up to twice that for each connection; with event loops, also times the connections. A body of more than 32 MB that is kept in memory gets a 413, whatever its limit is.
 
 Set the one of your biggest normal request, and a bigger one only in the route that needs it, with `http_endpoint_set_max_body_size ()`.
 
