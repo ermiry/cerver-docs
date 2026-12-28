@@ -235,6 +235,22 @@ Build again only an application that uses the `sizeof` of a `Connection`, or tha
 - **The packets that wait for a handler are deleted when it stops,** without being handled.
 - **In an UDP cerver, `cerver_set_check_packets ()` and `cerver_set_on_hold_check_packets ()` check the version of each datagram.** Both are off by default. A datagram without the token of an authenticated client is dropped, and does not count as one of its bad packets.
 
+## From 2.0.5 to 2.0.11
+
+An application does not need to be built again: no function of the API changes, and the new fields are in places that were empty. The 2.1 has all of these changes too.
+
+- **A strong `ETag` of the application is sent as a weak one, `W/"abc"`, when cerver compresses the body** (2.0.11). `If-None-Match` works with both. `If-Match` and `If-Range` do not match a weak one: do not compress the endpoints that need them.
+- **A response with its own `Vary` can get a second `Vary` line** (2.0.11), with `Accept-Encoding` when its endpoint compresses and `Origin` when it has CORS. Read all of its lines.
+- **`cerver_teardown ()` in a handler of the packets or of the admins does not release the memory of the cerver** (2.0.11). Call `cerver_shutdown ()` there, and `cerver_teardown ()` in another thread.
+- **`cerver_teardown ()` gives its clients one second, for all of them, to take the packet that tells them about it** (2.0.11). One that does not read can end without it.
+- **`client_connection_stop ()` and `client_connection_close ()` do not close at once the socket of a connection with an update thread** (2.0.11): that thread closes it. `client_connect ()` waits up to 5 seconds for it, and returns 1 when a handler still runs there.
+- **A files cerver behind a load balancer answers the requests of files with an error** (2.0.11), `CERVER_ERROR_GET_FILE` or `CERVER_ERROR_SEND_FILE`.
+- **The handlers of a client keep their thread until its teardown** (2.0.10), also while it has no connections. `client_delete ()` waits for them.
+- **A web cerver that stops does not wait forever for a slow client** (2.0.8 and 2.0.9). In the last second of its grace, 3 seconds after the drain timeout, it cancels the responses that are not being read, `http_response_stream_write ()` returns 1 also with a client that reads, and a request that is not complete gets a 408. Return from the handler when a piece fails. With a drain timeout of 0 nothing is cancelled.
+- **A response with a status 1xx, 204 or 304 is sent without its body** (2.0.8), with a warning in the log. Use another status to send a body.
+- **`client_teardown ()` returns 1 in the event of the end of a connection that the same thread ends** (2.0.7). Use `client_teardown_async ()` there.
+- **A client that asks to send a file with a bad header loses its connection** (2.0.6), after its `CERVER_ERROR_SEND_FILE`.
+
 ## From 2.0 to 2.1
 
 The protocol of cerver does not change. The structs do, and some names too, so **every program is built again**, with its shared libraries and its bindings. `libcerver.so` keeps its name: a program that was built with the 2.0 starts with the library of the 2.1 without an error, and then fails. Change the headers and the library together.
