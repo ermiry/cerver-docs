@@ -121,7 +121,8 @@ int main (void) {
 		// GET /ready answers 503 as soon as the cerver is asked to stop
 		http_cerver_set_ready_route (http_cerver, "/ready");
 
-		// GET /cerver/metrics
+		// GET /cerver/metrics, open to everyone here: in a real service use
+		// http_cerver_enable_admin_routes_authentication (), or close /cerver in the proxy
 		http_cerver_enable_admin_routes (http_cerver, true);
 
 		http_cerver_set_queue_timeout (http_cerver, 500);
