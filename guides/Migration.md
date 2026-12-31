@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, between the releases of the 2.0, and from 2.0 to 2.1. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, between the releases of the 2.0, from 2.0 to 2.1, from 2.1 to 2.2, and from 2.2 to 2.3. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
@@ -331,6 +331,33 @@ cerver_set_handler_type (cerver, CERVER_HANDLER_TYPE_EVENTS);
 
 - **From the event loop:** set `CERVER_HANDLER_TYPE_THREADS` again. Nothing else changes.
 - **From the 2.1:** build again with the headers and the library of the last 2.0, from its image or from the branch `http-2.0`. Code that uses the getters works in both; the names of the table are the ones of each version.
+
+## From 2.1 to 2.2
+
+The protocol of cerver does not change. The structs do, so **every program is built again**, with its shared libraries and its bindings. No function changed its signature.
+
+- **The 2.2 adds** deferred responses, live events and works after the response. All of them are optional.
+- **A cerver that stops** also waits for its deferred requests and for its works after the responses, in the time of its drain.
+
+What changes without enabling anything:
+
+- **A response that cerver compresses keeps its connection in HTTP/1.1.** It was closed after it before.
+- **An authentication handler that sends a response ends the connection in HTTP/1.1,** also when it accepts the request.
+- **A response is never sent with a `Transfer-Encoding` and a `Content-Length` together.**
+- **With `CERVER_HANDLER_TYPE_POLL`, and while a connection waits to authenticate, a client that does not read is cut after one second.** `cerver_set_poll_send_timeout_milliseconds (cerver, 0)` is the behavior of before.
+
+What it has, how to enable it, an example and the changes of the 2.2.N: [[Release-2.2]].
+
+## From 2.2 to 2.3
+
+The protocol of cerver does not change, and **every program is built again**. What changes without enabling anything:
+
+- **With the event loop and the admin routes there is one thread more,** the pool `admin`.
+- **The port of a web cerver can stay open up to 250 milliseconds after the request to stop,** or 500 with threads, to answer the connections that already wait. `cerver_set_stop_accept_timeout (cerver, 0)` closes it at once, like before.
+- **The `Retry-After` of the 503** of a request that the cerver can not run is 1, 2 or 3 seconds with the event loop. It was always 1 in HTTP/1.1, and HTTP/2 did not have it.
+- **A client that sends a file to a cerver without files** gets a `CERVER_ERROR_SEND_FILE` and loses its connection.
+
+The stop delay and the limits to the load are off by default: [[Release-2.3]].
 
 ## See also
 
