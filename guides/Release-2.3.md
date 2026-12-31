@@ -186,8 +186,10 @@ The complete guide, with the configuration of nginx, is [`rolling-restart.md`](h
 
 - **Build again** everything that includes the headers of cerver, with its shared libraries and its bindings: `Cerver`, `HttpCerver`, `HttpReceive`, `HttpRouteSettings` and `HttpRouteStats` have new fields. No function changed its signature.
 - **With the event loop and the admin routes there is one thread more,** the pool `admin`. An application that already has a pool with that name gives its own to them.
-- **The `Retry-After` of the 503** was always 1 in HTTP/1.1 and HTTP/2 did not have it. Now it is 1, 2 or 3 in both, so the clients do not come back together.
+- **The `Retry-After` of the 503** was always 1 in HTTP/1.1 and HTTP/2 did not have it. With the event loop it is 1, 2 or 3 in both, so the clients do not come back together.
 - **The port can stay open a moment after the request to stop,** up to 250 milliseconds, or 500 with threads when the connections do not stop coming. With `cerver_set_stop_accept_timeout (cerver, 0)` it closes at once, like before.
+- **A client that connects at the exact moment of the close waits about a second.** For about a millisecond before the port closes, the kernel ignores the new connections instead of resetting them. The client tries again by itself, and finds the port closed or the next process.
+- **Another `cerver_shutdown ()` ends that time,** and `cerver_teardown ()` waits for it when `cerver_start ()` runs in another thread.
 - **A client that sends a file to a cerver without files loses its connection,** after a `CERVER_ERROR_SEND_FILE`. This is the protocol of cerver, not HTTP.
 - **There are new series in the metrics:** `cerver_http_pool_expired_total`, `cerver_http_pool_expired_gone_total` and `cerver_http_requests_unavailable_total`.
 
@@ -206,6 +208,6 @@ The complete list is in [`incompatibilities.md`](https://github.com/ermiry/cerve
 ## See also
 
 - [[Migration]]: how to update from each version
-- [[Release-2.2]] and [[Release-2.4]]: the versions before and after
+- [[Release-2.2]]: the version before
 - [[HttpLimits]]: the other limits of an HTTP cerver
 - [[Lifecycle]]: how a cerver stops
