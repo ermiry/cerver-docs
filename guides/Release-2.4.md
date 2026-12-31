@@ -345,7 +345,7 @@ http_endpoint_set_timeout_answer (boards, true);
 - **It answers the client, it does not free the thread.** The handler is not interrupted. When all the threads have handlers that do not return, the next requests wait like before.
 - **A handler can know that nobody waits for it:** `http_receive_get_time_left ()` returns 0 and `http_receive_is_client_gone ()` returns `true`. What it sends is discarded, and its sends return an error. A change that it saves is saved, although its client got a 503.
 - **A response that already started is not cut.**
-- **A connection of HTTP/1.1 is closed after that 503.** One of HTTP/2 goes on.
+- **A connection of HTTP/1.1 is closed after that 503.** One of HTTP/2 goes on, but its stream keeps its place in the connection until the handler returns.
 - **A handler that defers its response in time** (`http_receive_defer ()`) leaves this time: the one of the deferred requests starts then.
 - **It needs the event loop** and a time, and it does nothing for a WebSocket or a body that is read by pieces. A handler can not open live events in an endpoint with it.
 - **Each request costs more CPU,** also the ones that end in time. Use it for the routes that can take long, not for the ones that answer at once.
@@ -358,7 +358,7 @@ A thread that sends a response waits for its client until the send timeout, 32 s
 
 Start with what does not end the response of anyone:
 
-- **A pool of its own for the large responses:** `http_cerver_pool_create ()` with `http_endpoint_set_pool ()` or `http_group_set_pool ()`.
+- **A pool of its own for the large responses:** `http_cerver_pool_create ()` with `http_endpoint_set_pool ()` or `http_group_set_pool ()`. It needs the event loop (`CERVER_HANDLER_TYPE_EVENTS`): with threads it does not help.
 - **More threads:** `cerver_set_thpool_n_threads ()`.
 - **Fewer of those responses at a time:** `http_limiter_set_max_concurrent ()`.
 
@@ -371,19 +371,21 @@ The 2.4 adds a relief, **off by default**:
 http_cerver_set_send_pressure_relief (http_cerver, true);
 ```
 
-With it, while a request waits for a thread and all the threads of its pool but one wait for their clients, cerver ends the response whose client takes the least, if it takes less than 8 KiB per second. It ends one at a time. In HTTP/1.x that client sees its connection reset, and in HTTP/2 only its stream ends, except without the event loop when its thread was writing in the socket that the streams share: then the connection ends.
+With it, while a request waits for a thread and all the threads of its pool but one wait for their clients, cerver ends the response whose client takes the least, if it takes less than 8 KiB per second. It ends one at a time. In HTTP/1.x that client sees its connection reset, and it also loses what it did not read of the responses before it in that connection. In HTTP/2 only its stream ends, except without the event loop when its thread was writing in the socket that the streams share: then the connection ends.
 
 > **It can also end the response of a client that does read.** That is why it is off. While the pool has no threads left, it can be one that:
 >
 > - reads slowly or in bursts, or slowed down after a fast start;
 > - stops for some seconds, in HTTP/1.x;
-> - only tells what it read every few megabytes, in HTTP/2, also when it is fast;
+> - only tells what it read every few megabytes, in HTTP/2, also at some hundreds of KiB per second;
 > - reads less than around 50 KiB per second from a buffer of its own that is full;
 > - is very far away, with a round trip of more than around 1.1 seconds;
 > - reads near the minimum, in a machine without CPU left.
 
-- **It bounds the cost of those clients, it does not remove it.** Each one still keeps a thread for around two seconds and a half, or more when it is far away.
+- **It bounds the cost of those clients, it does not remove it.** Each one still keeps a thread for around two seconds and a half, or more when it is far away or took some of its response before it stopped.
 - **The responses that another thread sends** after `http_receive_defer ()` are not counted and do not end by it.
+- **There are pools where it never acts,** because it does not find all the threads but one waiting for their clients: one with two handlers in `http_event_stream_wait ()`, and, without the event loop, one with two deferred responses that are not completed yet.
+- **In a pool with a single thread,** a response whose client takes less than the minimum for more than a second ends when another request keeps waiting.
 - `http_cerver_set_send_pressure_min_rate ()` changes the 8 KiB per second. It does not turn the relief on.
 - `http_cerver_get_send_pressure_cuts ()` returns how many responses ended by it: look at it after you turn it on.
 
