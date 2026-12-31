@@ -1,6 +1,6 @@
 # Release 2.2
 
-The 2.2 is about the requests that take time. A handler can answer later without keeping a thread, a page can get what happens when it happens, and a request can leave work for after its response. All of it is optional: an application that uses none of it only has to be built again.
+The 2.2 is about the requests that take time. A handler can answer later without keeping a thread, a page can get what happens when it happens, and a request can leave work for after its response. All of it is optional. An application that uses none of it has to be built again, and some answers and stops change: read [what changes](#what-changes-when-you-update) first.
 
 ## What it has
 
@@ -325,8 +325,21 @@ The browser connects again by itself and says the last id that it got, so the ha
 
 - **Build again** everything that includes the headers of cerver, with its shared libraries and its bindings: `HttpReceive` and `HttpCerver` have new fields. No function changed its signature.
 - **A cerver that stops waits for more things:** its deferred requests and its works after the responses have the time of the drain (`cerver_set_drain_timeout ()`), and its streams are closed first. An application that uses none of them stops like before.
+- **A response that cerver compresses keeps its connection in HTTP/1.1.** It was sent with `Connection: close` before. A client that reads until the connection ends has to use the `Content-Length`.
+- **An authentication handler that sends a response ends the connection in HTTP/1.1,** also when it accepts the request, and the response says `Connection: close`.
+- **A response never has a `Transfer-Encoding` and a `Content-Length` together.** When a handler sets both, only one is sent.
+- **With `CERVER_HANDLER_TYPE_POLL`, a client that asks and does not read loses its connection after one second,** and not after the 32 seconds of the send timeout. With any handler type it also applies while a connection waits to authenticate. `cerver_set_poll_send_timeout_milliseconds ()` changes it, and 0 is the behavior of before.
+- **A connection of HTTP/2 waits for a slow client to read the end of its responses** when it has 16 KB or more left, instead of 128 milliseconds: up to the send timeout with threads, and up to 256 seconds with the event loop.
 - **There are new series in the metrics:** `cerver_http_deferred*`, `cerver_events_*` and `cerver_http_after*`.
 - **A stream counts as a connection** of `cerver_set_max_connections ()` and uses a file descriptor. It is not in the statistics of its route.
+
+### In 2.2.1, 2.2.2 and 2.2.3
+
+Use the last 2.2.N. What each one changed:
+
+- **2.2.1:** a response says `Connection: close` when its connection ends after it because the cerver is stopping, or because it is a stream for an HTTP/1.0 client. The connection was already closed, but nothing said it.
+- **2.2.2:** an event loop that is very late does not close a new connection whose first data it has not read yet.
+- **2.2.3:** with the event loop, the messages of a WebSocket with compression that wait for its methods have a limit for each connection, so the cerver uses less memory. Update if you use both.
 
 The complete list is in [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md).
 
