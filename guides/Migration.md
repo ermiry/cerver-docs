@@ -344,7 +344,7 @@ What changes without enabling anything:
 - **A response that cerver compresses keeps its connection in HTTP/1.1.** It was closed after it before.
 - **An authentication handler that sends a response ends the connection in HTTP/1.1,** also when it accepts the request.
 - **A response is never sent with a `Transfer-Encoding` and a `Content-Length` together.**
-- **With `CERVER_HANDLER_TYPE_POLL`, and while a connection waits to authenticate, a client that does not read is cut after one second.** `cerver_set_poll_send_timeout_milliseconds (cerver, 0)` is the behavior of before.
+- **A client that asks and does not read is cut after one second in two cases:** with `CERVER_HANDLER_TYPE_POLL`, and with any handler type while a connection waits to authenticate. `cerver_set_poll_send_timeout_milliseconds (cerver, 0)` is the behavior of before.
 
 What it has, how to enable it, an example and the changes of the 2.2.N: [[Release-2.2]].
 
@@ -358,6 +358,15 @@ The protocol of cerver does not change, and **every program is built again**. Wh
 - **A client that sends a file to a cerver without files** gets a `CERVER_ERROR_SEND_FILE` and loses its connection.
 
 The stop delay and the limits to the load are off by default: [[Release-2.3]].
+
+## From 2.3 to 2.4
+
+The protocol of cerver does not change, and **every program is built again**. No function changed its signature. What changes without enabling anything:
+
+- **In a load balancer,** the route id of a connection that ended is not used again for one hour.
+- **The metrics of each endpoint have two new series,** `cerver_http_requests_timed_out_total` and `cerver_http_requests_timed_out_running`.
+
+The cache of responses, the 503 of a handler that takes too long and the relief of the pools are off by default: [[Release-2.4]]. **Read it before you keep the answers of an endpoint:** a kept answer skips its handler, and the permissions that it checks.
 
 ## See also
 

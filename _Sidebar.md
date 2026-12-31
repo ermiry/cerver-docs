@@ -14,6 +14,7 @@
 - [[Migration]]
 - [[Release-2.2]]
 - [[Release-2.3]]
+- [[Release-2.4]]
 - [[Troubleshooting]]
 
 ### Cerver
