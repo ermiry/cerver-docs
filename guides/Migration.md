@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, between the releases of the 2.0, from 2.0 to 2.1, from 2.1 to 2.2, and from 2.2 to 2.3. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, between the releases of the 2.0, from 2.0 to 2.1, from 2.1 to 2.2, from 2.2 to 2.3, and from 2.3 to 2.4. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
