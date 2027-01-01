@@ -1,6 +1,6 @@
 # Migration
 
-What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, between the releases of the 2.0, from 2.0 to 2.1, from 2.1 to 2.2, from 2.2 to 2.3, and from 2.3 to 2.4. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
+What changes for an application that moves from cerver 1.7 to 1.8, from 1.8 to 1.8.1, from 1.8.1 to 1.8.2, from 1.8.2 to 1.9, from 1.9 to 1.9.5, from 1.9.5 to 1.9.6, from 1.9.6 to 1.9.10, from 1.9 to 2.0, between the releases of the 2.0, from 2.0 to 2.1, from 2.1 to 2.1.5, from 2.1 to 2.2, from 2.2 to 2.3, and from 2.3 to 2.4. The complete list of every beta, with the details of each change, is [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md) in the repository.
 
 ## From 1.7 to 1.8
 
@@ -331,6 +331,20 @@ cerver_set_handler_type (cerver, CERVER_HANDLER_TYPE_EVENTS);
 
 - **From the event loop:** set `CERVER_HANDLER_TYPE_THREADS` again. Nothing else changes.
 - **From the 2.1:** build again with the headers and the library of the last 2.0, from its image or from the branch `http-2.0`. Code that uses the getters works in both; the names of the table are the ones of each version.
+
+## From 2.1 to 2.1.5
+
+No function changed its parameters. Only an application that has a `ThpoolJob` or a `Thpool` of its own, or that walks `Thpool::jobs`, has to be built again (2.1.4).
+
+- **A request with more than 4096 pairs in its query or in its form is answered with 400** (2.1.1). `http_pairs_set_max ()` sets another number, and 0 is no limit, like before.
+- **A part of a `multipart/form-data` request can have up to 16 params in its header,** and so can the `Content-Type` of the request (2.1.3). A request that goes over it is answered with 400.
+- **The rest of a rejected request is read for up to 30 seconds, or 5 without data** (2.1.2). It was 1 second and 64 KB. With threads, up to 288 of those connections can wait at once, out of the limits of the cerver: leave room for them in the limit of open files.
+- **`cerver_teardown ()` can take longer:** one second more than the drain timeout for those clients (2.1.2), up to 4 more for a `cerver_shutdown ()` that already started in another thread (2.1.3), and what the broadcasts to the admins that already started need (2.1.5).
+- **With TLS 1.3, a request in the early data that is not idempotent, has a body or asks for another protocol is answered with 425** (2.1.2).
+- **With threads and a full queue, an idle connection that is kept goes back to the queue when others wait** (2.1.4). `thpool_get_queued ()` counts it too: to know if a job has a place use `thpool_is_full ()`.
+- **A response with its own `Connection` header gets a `Connection: close` when its connection ends after it** (2.1.4).
+- **The uploaded files of a request that a before middleware stops are removed,** also in a cerver that keeps the uploads (2.1.5). `http_request_multi_part_keep_files ()` keeps them.
+- **With `loop_callbacks`, the methods of the messages of a WebSocket that arrived together run in turns of about a millisecond** (2.1.5).
 
 ## From 2.1 to 2.2
 

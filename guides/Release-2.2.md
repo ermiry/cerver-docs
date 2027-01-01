@@ -323,7 +323,7 @@ The browser connects again by itself and says the last id that it got, so the ha
 
 ## What changes when you update
 
-This is what changes from the 2.1.5. From an older 2.1, read also the changes of each 2.1.N in [`incompatibilities.md`](https://github.com/ermiry/cerver/blob/master/incompatibilities.md).
+This is what changes from the 2.1.5. From an older 2.1, read also [From 2.1 to 2.1.5](Migration#from-21-to-215).
 
 - **Build again** everything that includes the headers of cerver, with its shared libraries and its bindings: `HttpReceive`, `HttpCerver` and `Socket` have new fields. No function changed its signature.
 - **A cerver that stops waits for more things:** its deferred requests and its works after the responses have the time of the drain (`cerver_set_drain_timeout ()`), and its streams are closed first. An application that uses none of them stops like before.
