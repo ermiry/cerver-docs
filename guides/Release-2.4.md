@@ -313,7 +313,7 @@ It can not check a scope of your own. **Test it:** ask for the same path with tw
 | A file, a stream, live events, or a deferred request that was abandoned | There is not a whole answer to keep |
 | The answer of a handler that responds twice | Which one is right is not known |
 | A response whose whole header was set with `http_response_set_header ()` | Cerver can not check what it says |
-| An answer larger than a sixteenth of the cache | It would remove too many others |
+| An answer that takes more than a sixteenth of the cache. Its body counts twice, and again for its gzip when the cerver compresses it: a body of more than about a thirty-second of the cache is never kept | It would remove too many others |
 | A request whose key takes more than 1024 bytes | A key is never cut, or two requests could have the same one |
 | An answer with a tag that is empty or has 64 bytes or more, or with more than 8 tags | It could not be removed by that tag |
 
